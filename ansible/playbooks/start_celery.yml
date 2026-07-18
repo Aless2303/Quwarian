@@ -1,0 +1,12 @@
+---
+# ══════════════════════════════════════════════════════════════
+# PLAYBOOK: start_celery.yml
+# (Re)creates and starts the Celery systemd service on all nodes.
+# Safe to run after teardown.yml (stop-only) — code and venv are intact.
+# ══════════════════════════════════════════════════════════════
+
+- name: "Start Celery workers on all nodes"
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: celery

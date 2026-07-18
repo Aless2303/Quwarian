@@ -1,0 +1,123 @@
+---
+# ══════════════════════════════════════════════════════════════
+# ROLE: master
+# Installs and configures PostgreSQL, RabbitMQ, Redis on master
+# ══════════════════════════════════════════════════════════════
+
+# ── 1. System packages ──────────────────────────────────────
+- name: Install master system packages
+  ansible.builtin.apt:
+    name: "{{ master_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+# ── 2. PostgreSQL ────────────────────────────────────────────
+- name: Ensure PostgreSQL is running
+  ansible.builtin.systemd:
+    name: postgresql
+    state: started
+    enabled: true
+  become: true
+
+- name: Create PostgreSQL user
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_pass }}"
+    role_attr_flags: CREATEDB
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Create PostgreSQL database
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ db_user }}"
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Detect PostgreSQL major version
+  ansible.builtin.shell:
+    cmd: ls /etc/postgresql/ | sort -V | tail -1
+  register: pg_version
+  changed_when: false
+  become: true
+
+- name: Configure PostgreSQL to listen on all interfaces
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ pg_version.stdout }}/main/postgresql.conf"
+    regexp: "^#?listen_addresses"
+    line: "listen_addresses = '*'"
+  become: true
+  notify: Restart PostgreSQL
+
+- name: Allow network password auth in pg_hba.conf
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ pg_version.stdout }}/main/pg_hba.conf"
+    line: "host    {{ db_name }}    {{ db_user }}    0.0.0.0/0    md5"
+    insertafter: "^# IPv4 local connections"
+    state: present
+  become: true
+  notify: Restart PostgreSQL
+
+# ── 3. RabbitMQ ──────────────────────────────────────────────
+- name: Ensure RabbitMQ is running
+  ansible.builtin.systemd:
+    name: rabbitmq-server
+    state: started
+    enabled: true
+  become: true
+
+- name: Create RabbitMQ user
+  community.rabbitmq.rabbitmq_user:
+    user: "{{ rabbit_user }}"
+    password: "{{ rabbit_pass }}"
+    permissions:
+      - vhost: /
+        configure_priv: ".*"
+        read_priv: ".*"
+        write_priv: ".*"
+    tags: administrator
+    state: present
+  become: true
+
+# ── 4. Redis ─────────────────────────────────────────────────
+- name: Configure Redis to listen on all interfaces
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "^bind "
+    line: "bind 0.0.0.0"
+  become: true
+  notify: Restart Redis
+
+- name: Disable Redis protected mode
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "^protected-mode"
+    line: "protected-mode no"
+  become: true
+  notify: Restart Redis
+
+- name: Ensure Redis is running
+  ansible.builtin.systemd:
+    name: redis-server
+    state: started
+    enabled: true
+  become: true
+
+# ── 5. Verify services (basic — no code needed) ──────────────
+- name: Verify PostgreSQL connectivity
+  ansible.builtin.command:
+    cmd: psql -h 127.0.0.1 -U {{ db_user }} -d {{ db_name }} -c "SELECT 1;"
+  environment:
+    PGPASSWORD: "{{ db_pass }}"
+  changed_when: false
+
+- name: Verify Redis connectivity
+  ansible.builtin.command:
+    cmd: redis-cli ping
+  register: redis_ping
+  changed_when: false
+  failed_when: "'PONG' not in redis_ping.stdout"

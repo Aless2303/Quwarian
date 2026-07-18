@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — Scan Launched{% endblock %}
+
+{% block body %}
+<div class="min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="border-b border-quw-border bg-quw-darker/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="/static/quwarian.png" alt="Quwarian" class="w-8 h-8">
+                <span class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                    QUWARIAN
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="text-gray-400 hover:text-white text-sm transition-colors">Dashboard</a>
+                <a href="/scans/new" class="text-gray-400 hover:text-white text-sm transition-colors">New Scan</a>
+                <a href="/scans/active" class="text-gray-400 hover:text-white text-sm transition-colors">Active Scans</a>
+                <a href="/scans/previous" class="text-gray-400 hover:text-white text-sm transition-colors">Previous Scans</a>
+                <a href="/kb" class="text-gray-400 hover:text-white text-sm transition-colors">Knowledge Base</a>
+                <a href="/setup/reset"
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-700 text-gray-400
+                          hover:border-red-500/50 hover:text-red-400 hover:bg-red-500/5 text-sm transition-all"
+                   title="Change deployment mode / reset session">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 9l3-3-3-3m5 0l3 3-3 3M5 20h14"/>
+                    </svg>
+                    Change Mode
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-3xl mx-auto px-6 py-10">
+
+        <!-- Confirmation Card -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-10 text-center mb-8">
+            <div class="w-20 h-20 rounded-full bg-cyan-500/10 flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+
+            <h1 class="text-3xl font-bold text-white mb-3">Scan Configuration Ready</h1>
+            <p class="text-gray-400 mb-6">Review the configuration and launch the scan</p>
+
+            <!-- Config Summary -->
+            <div class="bg-quw-darker rounded-lg p-6 text-left mb-6">
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Targets:</span>
+                        <span class="text-cyan-400 font-mono">{{ targets }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Modules:</span>
+                        <span class="text-green-400">{{ modules | length }} selected</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 justify-end">
+                        {% for mod in modules %}
+                        <span class="px-2 py-0.5 text-xs bg-cyan-500/10 text-cyan-400 rounded">{{ mod }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Celery:</span>
+                        <span class="{% if params.use_celery %}text-green-400{% else %}text-gray-400{% endif %}">
+                            {{ "Enabled" if params.use_celery else "Disabled (local threads)" }}
+                        </span>
+                    </div>
+                    {% if params.crypto_kb_path %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Knowledge Base:</span>
+                        <span class="text-cyan-400 font-mono text-xs">{{ params.crypto_kb_path }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Launch via HTMX -->
+            <div id="launch-area">
+                <form id="launch-form">
+                    <input type="hidden" name="targets" id="launch-targets">
+                    <input type="hidden" name="modules" id="launch-modules">
+                    <input type="hidden" name="params" id="launch-params">
+                    <button hx-post="/api/scans/launch"
+                            hx-target="#launch-result"
+                            hx-swap="innerHTML"
+                            hx-indicator="#launch-spinner"
+                            hx-include="#launch-form"
+                            class="px-10 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500
+                                   text-white font-bold text-lg rounded-xl transition-all duration-300
+                                   shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40">
+                        🚀 Launch Scan Now
+                    </button>
+                </form>
+                <script>
+                    document.getElementById('launch-targets').value = {{ targets | tojson }};
+                    document.getElementById('launch-modules').value = JSON.stringify({{ modules | tojson }});
+                    document.getElementById('launch-params').value = JSON.stringify({{ params | tojson }});
+                </script>
+            </div>
+
+            <div id="launch-result" class="mt-6"></div>
+
+            <div id="launch-spinner" class="htmx-indicator flex items-center justify-center py-6">
+                <svg class="animate-spin w-8 h-8 text-cyan-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="ml-3 text-gray-400">Launching scan...</span>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="flex justify-center gap-4">
+            <a href="/scans/new" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm border border-gray-700 rounded-lg hover:border-gray-500">
+                ← Configure Another Scan
+            </a>
+            <a href="/scans/active" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm border border-gray-700 rounded-lg hover:border-gray-500">
+                View Active Scans →
+            </a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

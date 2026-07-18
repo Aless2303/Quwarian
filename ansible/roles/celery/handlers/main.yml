@@ -1,0 +1,6 @@
+---
+- name: Restart Celery
+  ansible.builtin.systemd:
+    name: celery-worker
+    state: restarted
+  become: true

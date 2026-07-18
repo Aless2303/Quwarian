@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — SSH Test{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col items-center justify-center px-4">
+    <div class="w-full max-w-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-8">
+            <a href="/setup/ssh" class="text-gray-500 hover:text-cyan-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-white">SSH Connection Test</h1>
+                <p class="text-gray-500 text-sm mt-1">Verifying connectivity to {{ session.ssh_host }}</p>
+            </div>
+        </div>
+
+        <!-- Progress Steps -->
+        <div class="flex items-center gap-3 mb-10">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-sm font-bold text-black">✓</div>
+                <span class="text-green-400 text-sm font-medium">SSH</span>
+            </div>
+            <div class="flex-1 h-px bg-cyan-500/50"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-sm font-bold text-black">2</div>
+                <span class="text-cyan-400 text-sm font-medium">Test</span>
+            </div>
+            <div class="flex-1 h-px bg-gray-700"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold text-gray-400">3</div>
+                <span class="text-gray-500 text-sm">Ansible</span>
+            </div>
+        </div>
+
+        <!-- Connection details -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-8 mb-6">
+            <h3 class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">Connection Details</h3>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="text-gray-500">Host:</div>
+                <div class="text-cyan-400 font-mono">{{ session.ssh_host }}</div>
+                <div class="text-gray-500">User:</div>
+                <div class="text-white font-mono">{{ session.ssh_user }}</div>
+                <div class="text-gray-500">Port:</div>
+                <div class="text-white font-mono">{{ session.ssh_port }}</div>
+                <div class="text-gray-500">Key:</div>
+                <div class="text-white font-mono text-xs truncate">{{ session.ssh_key_path }}</div>
+                <div class="text-gray-500">Remote Path:</div>
+                <div class="text-white font-mono">{{ session.remote_project_dir }}</div>
+            </div>
+        </div>
+
+        <!-- Test Result (HTMX) -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-8 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Connection Test</h3>
+                <button hx-post="/api/ssh/test" hx-target="#ssh-test-result" hx-swap="innerHTML"
+                        hx-indicator="#ssh-spinner"
+                        class="px-4 py-2 bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-400 text-sm rounded-lg
+                               border border-cyan-500/30 transition-colors">
+                    Run Test
+                </button>
+            </div>
+
+            <div id="ssh-test-result" class="min-h-[60px]">
+                <p class="text-gray-500 text-sm text-center py-4">Click "Run Test" to verify SSH connectivity</p>
+            </div>
+
+            <div id="ssh-spinner" class="htmx-indicator flex items-center justify-center py-4">
+                <svg class="animate-spin w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="ml-2 text-gray-400 text-sm">Testing connection...</span>
+            </div>
+        </div>
+
+        <!-- Deploy Code -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-8 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-400 uppercase tracking-wider">Deploy Code</h3>
+                    <p class="text-gray-600 text-xs mt-1">Sync project files to remote host via rsync</p>
+                </div>
+                <button hx-post="/api/deploy/rsync" hx-target="#deploy-result" hx-swap="innerHTML"
+                        hx-indicator="#deploy-spinner"
+                        class="px-4 py-2 bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 text-sm rounded-lg
+                               border border-blue-500/30 transition-colors">
+                    Deploy
+                </button>
+            </div>
+
+            <div id="deploy-result" class="min-h-[40px] flex items-center justify-center">
+                <p class="text-gray-500 text-sm">Optional: deploy code before configuring Ansible</p>
+            </div>
+
+            <div id="deploy-spinner" class="htmx-indicator flex items-center justify-center py-4">
+                <svg class="animate-spin w-6 h-6 text-blue-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="ml-2 text-gray-400 text-sm">Deploying...</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-between items-center">
+            <a href="/setup/ssh" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm">
+                ← Edit SSH Config
+            </a>
+            <a href="/setup/ansible"
+               class="px-8 py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-medium rounded-lg
+                      transition-all duration-200 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40">
+                Continue to Ansible →
+            </a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

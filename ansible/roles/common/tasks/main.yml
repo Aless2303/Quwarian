@@ -1,0 +1,71 @@
+---
+# ══════════════════════════════════════════════════════════════
+# ROLE: common
+# Deploys code + Python venv on ALL hosts (master + workers)
+# ══════════════════════════════════════════════════════════════
+
+- name: Create project directory
+  ansible.builtin.file:
+    path: "{{ project_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Synchronize project code to remote host
+  ansible.posix.synchronize:
+    src: "{{ local_project_dir }}/"
+    dest: "{{ project_dir }}/"
+    rsync_opts:
+      - "--exclude=.git"
+      - "--exclude=__pycache__"
+      - "--exclude=.venv"
+      - "--exclude=ansible"
+      - "--exclude=git_clones_inspiration"
+      - "--exclude=*.pyc"
+      # Runtime / generated state that must survive a code re-deploy. Excluded
+      # paths are also protected from --delete, so they are never removed.
+      - "--exclude=.env"
+      - "--exclude=logs"
+      - "--exclude=scan_logs"
+      - "--exclude=reports"
+      - "--exclude=*.pid"
+      - "--exclude=*.log"
+    # delete: true so files removed locally (deleted modules, old knowledge_base
+    # files, etc.) are also removed on the remote — a code deploy now leaves the
+    # remote tree IDENTICAL to local instead of an ever-growing pile of stale
+    # files. The runtime excludes above are protected from deletion.
+    delete: true
+  register: code_sync
+  notify: Restart Celery
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ venv_dir }}
+    creates: "{{ venv_dir }}/bin/python"
+
+- name: Upgrade pip
+  ansible.builtin.pip:
+    name: pip
+    state: latest
+    virtualenv: "{{ venv_dir }}"
+
+- name: Install Python requirements
+  ansible.builtin.pip:
+    requirements: "{{ project_dir }}/requirements.txt"
+    virtualenv: "{{ venv_dir }}"
+
+- name: Create .env file with connection strings
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ project_dir }}/.env"
+    owner: "{{ ansible_user }}"
+    mode: "0600"
+
+- name: Verify Python imports
+  ansible.builtin.command:
+    cmd: >-
+      {{ venv_python }} -c
+      "import celery, paramiko, psycopg, redis, cryptography; print('All imports OK')"
+  environment:
+    PYTHONPATH: "{{ project_dir }}"
+  changed_when: false

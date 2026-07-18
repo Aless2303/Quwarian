@@ -1,0 +1,28 @@
+---
+# ══════════════════════════════════════════════════════════════
+# ROLE: routes
+# Configures cross-subnet static routes and disables ICMP redirects.
+# Only applied when cross_subnet_routes is non-empty.
+# ══════════════════════════════════════════════════════════════
+
+- name: Add cross-subnet static routes
+  ansible.builtin.command:
+    cmd: ip route replace {{ item.dest }} via {{ item.via }}
+  loop: "{{ cross_subnet_routes }}"
+  become: true
+  when: cross_subnet_routes | length > 0
+  changed_when: true
+
+- name: Disable ICMP redirect acceptance
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "0"
+    sysctl_set: true
+    reload: true
+  loop:
+    - net.ipv4.conf.all.accept_redirects
+    - net.ipv4.conf.default.accept_redirects
+    - net.ipv4.conf.all.send_redirects
+    - net.ipv4.conf.default.send_redirects
+  become: true
+  when: cross_subnet_routes | length > 0

@@ -1,0 +1,212 @@
+[
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "2-5 days",
+        "recommendation": "Replace firmware; RC4 must not be used for any purpose.",
+        "steps": "1. Assess. 2. Emergency firmware. 3. Test. 4. Deploy OTA. 5. Monitor. 6. Isolate. 7. Document."
+      },
+      "pc": {
+        "estimated_time": "30 minutes",
+        "recommendation": "Disable IMMEDIATELY. RFC 7465 (2015) prohibits RC4 in TLS. Known biases allow plaintext recovery.",
+        "steps": "1. Scan: openssl ciphers -v | grep RC4. 2. Backup. 3. Disable via crypto-policies or registry. 4. Force AES-256-GCM. 5. Test with nmap ssl-enum-ciphers. 6. Deploy. 7. Document per RFC 7465."
+      },
+      "router": {
+        "estimated_time": "2 hours",
+        "recommendation": "Remove from all TLS/VPN configurations immediately.",
+        "steps": "1. Backup. 2. Remove RC4 from cipher lists. 3. Force AES-256. 4. Test VPN. 5. Deploy. 6. Verify. 7. Document."
+      },
+      "server": {
+        "estimated_time": "30 minutes",
+        "recommendation": "Remove from all TLS cipher suites. All major browsers dropped RC4 in 2015.",
+        "steps": "1. Grep RC4 in nginx/apache/sshd configs. 2. Backup. 3. Remove. 4. AES-256-GCM only. 5. Restart. 6. Test with ssllabs. 7. Document per RFC 7465."
+      },
+      "switch": {
+        "estimated_time": "1 hour",
+        "recommendation": "Remove RC4 from SSH and HTTPS management.",
+        "steps": "1. Audit. 2. Backup. 3. Remove RC4. 4. AES-256. 5. Test. 6. Deploy. 7. Document."
+      }
+    },
+    "attack": "Biases in keystream (Fluhrer-Mantin-Shamir 2001, AlFardan-Bernstein-Paterson-Poettering-Schuldt 2013). RFC 7465 prohibits RC4 in TLS. Grover's further weakens.",
+    "name": "RC4",
+    "oid": "1.2.840.113549.3.4",
+    "oid_source": "RSA PKCS — informal OID. IETF RFC 7465 — https://www.rfc-editor.org/rfc/rfc7465 — Prohibiting RC4 Cipher Suites. Designed by Ron Rivest (1987). Trade secret, leaked in 1994.",
+    "status": "critical",
+    "type": "symmetric"
+  },
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "3-7 days",
+        "recommendation": "Replace device if it does not support AES; NIST lightweight crypto recommends ASCON for constrained environments.",
+        "steps": "1. Audit firmware capabilities and identify 3DES usage. 2. Develop AES patch using mbedTLS or similar. 3. Test in hardware-in-loop environment for validation. 4. Phased deployment: Update 10% nodes via OTA firmware push. 5. Deploy intermediary gateway for legacy traffic routing. 6. Monitor device behavior and crypto performance metrics. 7. Full rollout per ETSI embedded quantum-safe guidelines."
+      },
+      "pc": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Disable and migrate to AES-256 immediately; NIST SP 800-131A Rev. 2 deprecates 3DES after 2023, full prohibition by 2030. Sweet32 attack makes 64-bit block ciphers practically vulnerable.",
+        "steps": "1. Scan with openssl ciphers -v | grep 3DES. 2. Backup. 3. Edit /etc/crypto-policies (RHEL) or registry (Windows) to disable 3DES. 4. Update apps (e.g., LibreOffice encryption). 5. Test in VM with synthetic load. 6. Deploy, verify no fallback with nmap. 7. Document per NIST IR 8547."
+      },
+      "router": {
+        "estimated_time": "8-16 hours",
+        "recommendation": "Remove from IPsec; NIST SP 800-77 Rev. 1 recommends AES. If legacy VPN equipment, deploy intermediary gateway with AES.",
+        "steps": "1. Export config (show run). 2. Lab test with Eve-NG, config hybrid AES/3DES. 3. Firmware update (e.g., FortiGate 7.4+ PQ). 4. Phased: Create parallel tunnel AES, shift clients gradually via DNS TTL. 5. If needed, intermediary router (e.g., AWS Transit Gateway) for bridging. 6. Validate IKE SA with show vpn ike sa. 7. Monitor 48h, refer to ENISA migration for networks."
+      },
+      "server": {
+        "estimated_time": "1-3 hours",
+        "recommendation": "Remove from TLS/SSH cipher suites; NIST SP 800-52 Rev. 2 bans 3DES.",
+        "steps": "1. Grep 3des /etc/ssh/sshd_config. 2. Backup. 3. Edit: Ciphers aes256-ctr,aes192-ctr,aes128-ctr. 4. Staging test with curl --ciphers 3des-cbc. 5. Restart sshd, use blue-green deployment with proxy. 6. Monitor connections. 7. Certify per NIST."
+      },
+      "switch": {
+        "estimated_time": "2-4 hours",
+        "recommendation": "Disable in SSHv2; ETSI TR 103 619 (2023) for quantum-safe switches.",
+        "steps": "1. show ip ssh. 2. Backup. 3. Config: ip ssh server algorithm encryption aes256-ctr. 4. Test with PuTTY in lab. 5. Apply global, no downtime via session persistence. 6. Verify with ssh -vv. 7. Audit log."
+      }
+    },
+    "attack": "Grover's algorithm plus the Sweet32 birthday attack (CVE-2016-2183) on its 64-bit block size. NIST deprecated 3DES after 2023, with a full ban by 2030.",
+    "name": "3DES (Triple DES)",
+    "oid": "1.2.840.113549.3.7",
+    "oid_source": "RSA PKCS#7 / IETF RFC 3370 — https://www.rfc-editor.org/rfc/rfc3370 — OID for des-ede3-cbc",
+    "status": "high",
+    "type": "symmetric"
+  },
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "2-7 days",
+        "recommendation": "Disable TLS 1.0. Update firmware to support modern protocols.",
+        "steps": "1. Check firmware version. 2. Update firmware. 3. Disable old protocol. 4. Enable new. 5. Test. 6. Monitor. 7. Document."
+      },
+      "pc": {
+        "estimated_time": "30 min-1 hour",
+        "recommendation": "DISABLE TLS 1.0 IMMEDIATELY. Completely broken/deprecated protocol.",
+        "steps": "1. Audit: check all services for TLS 1.0. 2. Backup. 3. Disable. 4. Enable secure replacement. 5. Test. 6. Deploy. 7. Document."
+      },
+      "router": {
+        "estimated_time": "2-4 hours",
+        "recommendation": "DISABLE TLS 1.0. Use latest secure version.",
+        "steps": "1. show running-config. 2. Backup. 3. Disable TLS 1.0. 4. Enable secure alternative. 5. Test. 6. Apply. 7. Document."
+      },
+      "server": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "DISABLE TLS 1.0 in ALL services. Check TLS, SSH, and authentication configs.",
+        "steps": "1. nmap -sV --script ssl-enum-ciphers. 2. Backup. 3. Disable. 4. Configure secure protocol. 5. Test with ssllabs.com. 6. Deploy. 7. Document."
+      },
+      "switch": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "DISABLE TLS 1.0.",
+        "steps": "1. Audit. 2. Backup. 3. Disable. 4. Replace. 5. Test. 6. Apply. 7. Document."
+      }
+    },
+    "attack": "BEAST attack (CVE-2011-3389). CRIME (CVE-2012-4929). Weak ciphers. IETF RFC 8996 (2021) prohibits. PCI DSS banned since June 2018.",
+    "name": "TLS 1.0",
+    "oid": "N/A",
+    "oid_source": "IETF RFC 8996 — https://www.rfc-editor.org/rfc/rfc8996 — Deprecating TLS 1.0 and 1.1. PCI DSS v3.2.1.",
+    "status": "critical",
+    "type": "protocol"
+  },
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "2-7 days",
+        "recommendation": "Plan migration to RSA-3072+ or ECDSA P-384 by 2030. For post-quantum readiness, plan hybrid approach with ML-KEM/ML-DSA per NIST IR 8547 (2025). Update firmware certificates.",
+        "steps": "1. Assess hardware crypto. 2. Generate new key (ECDSA P-256 for constrained). 3. CSR. 4. Sign. 5. Deploy OTA. 6. Monitor. 7. Document."
+      },
+      "pc": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Plan migration to RSA-3072+ or ECDSA P-384 by 2030. For post-quantum readiness, plan hybrid approach with ML-KEM/ML-DSA per NIST IR 8547 (2025). Replace certificates and keys.",
+        "steps": "1. Audit all certificates: find / -name '*.pem' -o -name '*.crt' | xargs openssl x509 -noout -text | grep 'Public-Key'. 2. Backup. 3. Generate new RSA-3072+ or ECDSA P-384 key. 4. Generate CSR. 5. Obtain new certificate. 6. Install and test. 7. Revoke old certificate."
+      },
+      "router": {
+        "estimated_time": "4-8 hours",
+        "recommendation": "Plan migration to RSA-3072+ or ECDSA P-384 by 2030. For post-quantum readiness, plan hybrid approach with ML-KEM/ML-DSA per NIST IR 8547 (2025). Regenerate router certificates.",
+        "steps": "1. show crypto key mypubkey rsa. 2. Backup config. 3. Generate new key: crypto key generate rsa modulus 4096. 4. New CSR. 5. Sign with CA. 6. Install. 7. Test and document."
+      },
+      "server": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Plan migration to RSA-3072+ or ECDSA P-384 by 2030. For post-quantum readiness, plan hybrid approach with ML-KEM/ML-DSA per NIST IR 8547 (2025). Regenerate server certificates and TLS keys.",
+        "steps": "1. openssl s_client -connect host:443 | openssl x509 -noout -text | grep Public-Key. 2. Backup. 3. Generate new key. 4. CSR. 5. Obtain cert. 6. Install. 7. Test with ssllabs.com."
+      },
+      "switch": {
+        "estimated_time": "2-4 hours",
+        "recommendation": "Plan migration to RSA-3072+ or ECDSA P-384 by 2030. For post-quantum readiness, plan hybrid approach with ML-KEM/ML-DSA per NIST IR 8547 (2025). Update switch certificates.",
+        "steps": "1. Check certificate key size. 2. Backup. 3. Generate new key. 4. CSR. 5. Sign. 6. Install. 7. Test."
+      }
+    },
+    "attack": "Shor's algorithm breaks completely on quantum computer. Classical security adequate until ~2030 per NIST estimates. CNSA 2.0 requires RSA-3072+ by 2030.",
+    "name": "RSA-2048",
+    "oid": "1.2.840.113549.1.1.1",
+    "oid_source": "IETF RFC 8017 — https://www.rfc-editor.org/rfc/rfc8017 — PKCS#1 RSA OID. NIST SP 800-57 Part 1: 112-bit classical security.",
+    "status": "high",
+    "type": "asymmetric"
+  },
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "2-5 days",
+        "recommendation": "Remove SHA-1. Use SHA-256 minimum or lightweight hash if constrained.",
+        "steps": "1. Audit firmware. 2. Replace hash. 3. Update. 4. Test. 5. Deploy OTA. 6. Monitor. 7. Document."
+      },
+      "pc": {
+        "estimated_time": "30 min-1 hour",
+        "recommendation": "REMOVE SHA-1 IMMEDIATELY. Completely broken hash function. Replace with SHA-256 or SHA3-256.",
+        "steps": "1. grep -r 'sha-1' /etc/ssl /etc/pki. 2. Backup. 3. Update configs to SHA-256. 4. Regenerate any signatures. 5. Test. 6. Deploy. 7. Document."
+      },
+      "router": {
+        "estimated_time": "2-4 hours",
+        "recommendation": "Remove SHA-1 from all configurations. Use SHA-256+.",
+        "steps": "1. show running-config | include hash. 2. Backup. 3. Replace SHA-1. 4. Test. 5. Apply. 6. Validate. 7. Document."
+      },
+      "server": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Remove SHA-1 from all services, certificates, and integrity checks. Replace with SHA-256 or SHA-384.",
+        "steps": "1. Audit all certificates and signed data. 2. Backup. 3. Regenerate with SHA-256+. 4. New certs. 5. Deploy. 6. Verify. 7. Document."
+      },
+      "switch": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Remove SHA-1. Replace with SHA-256.",
+        "steps": "1. Audit. 2. Backup. 3. Replace. 4. Test. 5. Apply. 6. Validate. 7. Document."
+      }
+    },
+    "attack": "Collision attacks break SHA-1 in certificate and document signatures (SHAttered 2017; Shambles 2020, chosen-prefix, ~$45K-$110K). As an HMAC or PRF inside a cipher suite it is not yet broken but is deprecated. Critical wherever SHA-1 is used for signatures or certificates.",
+    "name": "SHA-1",
+    "oid": "1.3.14.3.2.26",
+    "oid_source": "NIST FIPS 180-4 — https://csrc.nist.gov/publications/detail/fips/180/4/final — SHA-1 OID. NIST deprecated in 2011. CA/Browser Forum prohibited in certificates since 2017.",
+    "status": "critical",
+    "type": "hash"
+  },
+  {
+    "advice": {
+      "embedded": {
+        "estimated_time": "2-5 days",
+        "recommendation": "Replace with ECDSA P-256 minimum.",
+        "steps": "1. Assess. 2. Generate ECDSA key. 3. New cert. 4. Deploy OTA. 5. Monitor. 6. Validate. 7. Document."
+      },
+      "pc": {
+        "estimated_time": "30 min-1 hour",
+        "recommendation": "Disable DSA-1024 IMMEDIATELY. Replace with ECDSA P-384 or Ed25519 minimum.",
+        "steps": "1. Audit keys. 2. Backup. 3. Generate new key. 4. Update certs. 5. Test. 6. Deploy. 7. Document."
+      },
+      "router": {
+        "estimated_time": "2-4 hours",
+        "recommendation": "URGENT: Remove DSA-1024. Upgrade to ECDSA P-384+.",
+        "steps": "1. Audit. 2. Backup. 3. Regenerate. 4. Test. 5. Deploy. 6. Validate. 7. Document."
+      },
+      "server": {
+        "estimated_time": "30 min",
+        "recommendation": "Remove DSA-1024. Replace with ECDSA P-384 or Ed25519.",
+        "steps": "1. Audit. 2. Backup. 3. Regenerate. 4. New cert. 5. Deploy. 6. Test. 7. Document."
+      },
+      "switch": {
+        "estimated_time": "1-2 hours",
+        "recommendation": "Remove DSA-1024 immediately.",
+        "steps": "1. Audit. 2. Backup. 3. Replace. 4. Test. 5. Apply. 6. Validate. 7. Document."
+      }
+    },
+    "attack": "Shor's algorithm. 80-bit classical security. NIST deprecated since 2013.",
+    "name": "DSA-1024",
+    "oid": "1.2.840.10040.4.1",
+    "oid_source": "IETF RFC 3279 — https://www.rfc-editor.org/rfc/rfc3279 — DSA OID. NIST FIPS 186-5 (2023) deprecated DSA entirely for new signature generation.",
+    "status": "critical",
+    "type": "asymmetric"
+  }
+]

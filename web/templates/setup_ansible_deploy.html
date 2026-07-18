@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — Ansible Deploy{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-8">
+            <a href="/setup/ansible/inventory" class="text-gray-500 hover:text-cyan-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-white">Deploy Cluster</h1>
+                <p class="text-gray-500 text-sm mt-1">Run Ansible playbooks to setup and deploy the scanning cluster</p>
+            </div>
+        </div>
+
+        <!-- Setup Playbook -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-8 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-medium text-white">1. Initial Setup</h3>
+                    <p class="text-gray-500 text-sm mt-1">
+                        Install system packages, create venv, setup PostgreSQL, RabbitMQ, Redis, configure routes
+                    </p>
+                    <p class="text-gray-600 text-xs mt-1 font-mono">ansible-playbook playbooks/setup.yml</p>
+                </div>
+                <button hx-post="/api/ansible/setup" hx-target="#setup-result" hx-swap="innerHTML"
+                        hx-indicator="#setup-spinner"
+                        class="px-5 py-2.5 bg-orange-600/20 hover:bg-orange-600/40 text-orange-400 text-sm rounded-lg
+                               border border-orange-500/30 transition-colors flex-shrink-0">
+                    Run Setup
+                </button>
+            </div>
+
+            <div id="setup-result" class="min-h-[40px]">
+                <p class="text-gray-600 text-sm">Required for first-time deployments</p>
+            </div>
+
+            <div id="setup-spinner" class="htmx-indicator flex items-center justify-center py-4">
+                <svg class="animate-spin w-6 h-6 text-orange-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="ml-2 text-gray-400 text-sm">Running setup (this may take several minutes)...</span>
+            </div>
+        </div>
+
+        <!-- Deploy Playbook -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-8 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-medium text-white">2. Deploy Code</h3>
+                    <p class="text-gray-500 text-sm mt-1">
+                        Sync code to all nodes, update pip packages, restart Celery workers
+                    </p>
+                    <p class="text-gray-600 text-xs mt-1 font-mono">ansible-playbook playbooks/deploy.yml</p>
+                </div>
+                <button hx-post="/api/ansible/deploy" hx-target="#deploy-result" hx-swap="innerHTML"
+                        hx-indicator="#deploy-spinner"
+                        class="px-5 py-2.5 bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-400 text-sm rounded-lg
+                               border border-cyan-500/30 transition-colors flex-shrink-0">
+                    Run Deploy
+                </button>
+            </div>
+
+            <div id="deploy-result" class="min-h-[40px]">
+                <p class="text-gray-600 text-sm">Use after setup or when code has changed</p>
+            </div>
+
+            <div id="deploy-spinner" class="htmx-indicator flex items-center justify-center py-4">
+                <svg class="animate-spin w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="ml-2 text-gray-400 text-sm">Deploying...</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-between items-center">
+            <a href="/setup/ansible/inventory" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm">
+                ← Edit Inventory
+            </a>
+            <form method="post" action="/setup/complete">
+                <button type="submit"
+                        class="px-8 py-3 bg-green-600 hover:bg-green-500 text-white font-medium rounded-lg
+                               transition-all duration-200 shadow-lg shadow-green-500/20 hover:shadow-green-500/40">
+                    Finish Setup — Go to Dashboard →
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

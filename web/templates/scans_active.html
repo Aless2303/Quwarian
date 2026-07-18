@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — Active Scans{% endblock %}
+
+{% block body %}
+<div class="min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="border-b border-quw-border bg-quw-darker/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="/static/quwarian.png" alt="Quwarian" class="w-8 h-8">
+                <span class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                    QUWARIAN
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="text-gray-400 hover:text-white text-sm transition-colors">Dashboard</a>
+                <a href="/scans/new" class="text-gray-400 hover:text-white text-sm transition-colors">New Scan</a>
+                <a href="/scans/active" class="text-cyan-400 text-sm font-medium">Active Scans</a>
+                <a href="/scans/previous" class="text-gray-400 hover:text-white text-sm transition-colors">Previous Scans</a>
+                <a href="/kb" class="text-gray-400 hover:text-white text-sm transition-colors">Knowledge Base</a>
+                <a href="/setup/reset"
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-700 text-gray-400
+                          hover:border-red-500/50 hover:text-red-400 hover:bg-red-500/5 text-sm transition-all"
+                   title="Change deployment mode / reset session">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 9l3-3-3-3m5 0l3 3-3 3M5 20h14"/>
+                    </svg>
+                    Change Mode
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 py-10">
+
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-white mb-2">Active Scans</h1>
+                <p class="text-gray-500">Monitor scans currently in progress</p>
+            </div>
+            <a href="/scans/active"
+               class="px-4 py-2 bg-gray-700/50 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">
+                ↻ Refresh
+            </a>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400 text-sm mb-6">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        {% if scans %}
+        <div class="space-y-4">
+            {% for scan in scans %}
+            <div class="bg-quw-card border border-quw-border rounded-xl p-6
+                        hover:border-yellow-500/30 transition-all duration-200 cursor-pointer group"
+                 onclick="window.location='/scans/{{ scan.id }}'">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-3 h-3 rounded-full bg-yellow-400 animate-pulse"></div>
+                        <div>
+                            <p class="text-white font-medium">
+                                {% if scan.scope_note and scan.scope_note != 'unified-full-scan' %}
+                                {{ scan.scope_note | truncate(40) }}
+                                <span class="text-gray-600 text-sm ml-2">{{ scan.target_input | default('Unknown targets') | truncate(30) }}</span>
+                                {% else %}
+                                {{ scan.target_input | default('Unknown targets') | truncate(50) }}
+                                {% endif %}
+                            </p>
+                            <p class="text-gray-500 text-sm font-mono mt-1">
+                                {{ scan.id | string | truncate(8, end='') }}
+                                <span class="text-gray-700 mx-2">|</span>
+                                Started: {{ scan.created_at | string | truncate(19, end='') }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-6">
+                        <!-- Live progress — polls /api/scans/{id}/progress every 15s -->
+                        <div id="progress-{{ scan.id }}"
+                             hx-get="/api/scans/{{ scan.id }}/progress"
+                             hx-trigger="load, every 15s"
+                             hx-swap="innerHTML"
+                             class="text-right min-w-[280px]">
+                            <div class="grid grid-cols-3 gap-2 text-center text-sm">
+                                <div class="bg-quw-darker rounded p-2">
+                                    <div class="text-gray-400 text-xs mb-1">Hosts Alive</div>
+                                    <div class="text-white font-bold">—</div>
+                                </div>
+                                <div class="bg-quw-darker rounded p-2">
+                                    <div class="text-gray-400 text-xs mb-1">TCP Open</div>
+                                    <div class="text-white font-bold">{{ scan.tcp_open_count or '—' }}</div>
+                                </div>
+                                <div class="bg-quw-darker rounded p-2">
+                                    <div class="text-gray-400 text-xs mb-1">UDP Open</div>
+                                    <div class="text-white font-bold">{{ scan.udp_open_count or '—' }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="event.stopPropagation(); if(confirm('Stop this scan?')) htmx.ajax('POST', '/api/scans/{{ scan.id }}/stop', {target: '#stop-result-{{ loop.index }}', swap: 'innerHTML'})"
+                                class="px-3 py-1.5 text-sm font-medium bg-red-500/10 text-red-400 rounded-lg border border-red-500/20
+                                       hover:bg-red-500/20 transition-colors">
+                            ⬛ Stop
+                        </button>
+                        <svg class="w-5 h-5 text-gray-600 group-hover:text-yellow-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                </div>
+                <div id="stop-result-{{ loop.index }}" class="mt-2"></div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-quw-card border border-quw-border rounded-xl p-16 text-center">
+            <div class="w-16 h-16 rounded-full bg-gray-700/50 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <p class="text-gray-500 text-lg mb-2">No active scans</p>
+            <p class="text-gray-600 text-sm mb-6">Start a new scan to see it here</p>
+            <a href="/scans/new"
+               class="px-6 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors inline-block">
+                Start New Scan
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

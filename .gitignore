@@ -1,0 +1,35 @@
+# Cloned repos used only for inspiration/reference
+.git_clones_inspiration/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+
+# Runtime / generated output
+scan_logs/
+reports/
+texput.log
+*.aux
+*.bak
+
+# Secrets & local machine config (the .env.example template stays tracked)
+.env
+.claude/settings.local.json
+
+# Local tooling dirs
+.agents/
+.codex/
+
+# Test cache
+.pytest_cache/
+
+# Personal / working docs kept locally, not in the repo
+CERC_MILEA_Alexandru_19.03.2026.docx
+comenzi_ptr_diverse_servicii.txt
+infrastructura.txt
+STEPS.txt
+workflow.txt
+summary.md

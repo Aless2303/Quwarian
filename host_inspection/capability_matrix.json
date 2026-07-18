@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic capability matrix: minimum runtime/library version that supports a given cryptographic feature. Used to validate whether a remediation recommendation is actually achievable on the detected runtime. NO external lookups, NO AI — every entry traces to a documented release.",
+  "runtimes": {
+    "openssl": {
+      "display_name": "OpenSSL",
+      "version_scheme": "openssl",
+      "features": {
+        "TLS1.2": {"min_version": "1.0.1", "reference": "OpenSSL 1.0.1 (2012)"},
+        "TLS1.3": {"min_version": "1.1.1", "reference": "OpenSSL 1.1.1 (2018)"},
+        "SHA2": {"min_version": "0.9.8", "reference": "OpenSSL 0.9.8"},
+        "SHA3": {"min_version": "1.1.1", "reference": "OpenSSL 1.1.1 (2018)"},
+        "X25519": {"min_version": "1.1.0", "reference": "OpenSSL 1.1.0 (2016)"},
+        "Ed25519": {"min_version": "1.1.1", "reference": "OpenSSL 1.1.1 (2018)"},
+        "ChaCha20-Poly1305": {"min_version": "1.1.0", "reference": "OpenSSL 1.1.0 (2016)"},
+        "AES-GCM": {"min_version": "1.0.1", "reference": "OpenSSL 1.0.1 (2012)"},
+        "PQ-KEM-hybrid": {"min_version": "3.5.0", "reference": "OpenSSL 3.5.0 (2025): native ML-KEM + X25519MLKEM768 hybrid key exchange"},
+        "ML-DSA": {"min_version": "3.5.0", "reference": "OpenSSL 3.5.0 (2025): native ML-DSA (FIPS 204) signatures"}
+      }
+    },
+    "openssh": {
+      "display_name": "OpenSSH",
+      "version_scheme": "openssh",
+      "features": {
+        "rsa-sha2": {"min_version": "7.2", "reference": "OpenSSH 7.2 (2016)"},
+        "SHA2": {"min_version": "7.2", "reference": "OpenSSH 7.2 (2016); rsa-sha2-256/512 signatures and SHA-2 MACs/KEX"},
+        "curve25519-sha256": {"min_version": "6.5", "reference": "OpenSSH 6.5 (2014)"},
+        "X25519": {"min_version": "6.5", "reference": "OpenSSH 6.5 (2014); curve25519-sha256 key exchange"},
+        "Ed25519": {"min_version": "6.5", "reference": "OpenSSH 6.5 (2014)"},
+        "ChaCha20-Poly1305": {"min_version": "6.5", "reference": "OpenSSH 6.5 (2014)"},
+        "AES-GCM": {"min_version": "6.2", "reference": "OpenSSH 6.2 (2013)"},
+        "sntrup761x25519-sha512": {"min_version": "8.5", "reference": "OpenSSH 8.5 (2021); enabled by default in 9.0"},
+        "PQ-KEM-hybrid": {"min_version": "9.9", "reference": "OpenSSH 9.9 (2024): mlkem768x25519-sha256 (ML-KEM / X25519MLKEM768), the standardized NIST FIPS 203 hybrid. The earlier sntrup761x25519-sha512 hybrid is available from 8.5 but is Streamlined NTRU Prime, NOT ML-KEM"}
+      }
+    },
+    "jdk": {
+      "display_name": "Java (JDK)",
+      "version_scheme": "jdk",
+      "features": {
+        "TLS1.2": {"min_version": "7", "reference": "JDK 7 (2011)"},
+        "TLS1.3": {"min_version": "11", "reference": "JDK 11 (2018); backported to 8u261"},
+        "SHA2": {"min_version": "5", "reference": "JDK 5"},
+        "SHA3": {"min_version": "9", "reference": "JDK 9 (2017)"},
+        "X25519": {"min_version": "11", "reference": "JDK 11 (2018), JEP 324"},
+        "Ed25519": {"min_version": "15", "reference": "JDK 15 (2020), JEP 339"},
+        "ChaCha20-Poly1305": {"min_version": "11", "reference": "JDK 11 (2018), JEP 329"},
+        "AES-GCM": {"min_version": "7", "reference": "JDK 7 (2011)"}
+      }
+    },
+    "gnutls": {
+      "display_name": "GnuTLS",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "2.12.0", "reference": "GnuTLS 2.12.0"},
+        "TLS1.3": {"min_version": "3.6.5", "reference": "GnuTLS 3.6.5 (2018)"},
+        "SHA2": {"min_version": "2.0.0", "reference": "GnuTLS 2.0"},
+        "SHA3": {"min_version": "3.5.0", "reference": "GnuTLS 3.5.0"},
+        "AES-GCM": {"min_version": "2.10.0", "reference": "GnuTLS 2.10 (AES-GCM ciphersuites)"},
+        "ChaCha20-Poly1305": {"min_version": "3.4.0", "reference": "GnuTLS 3.4.0"},
+        "X25519": {"min_version": "3.6.0", "reference": "GnuTLS 3.6.0 (X25519 key exchange)"},
+        "Ed25519": {"min_version": "3.6.0", "reference": "GnuTLS 3.6.0 (Ed25519 signatures)"}
+      }
+    },
+    "nss": {
+      "display_name": "Mozilla NSS",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "3.15.1", "reference": "NSS 3.15.1 (2013)"},
+        "TLS1.3": {"min_version": "3.39", "reference": "NSS 3.39 (2018)"},
+        "SHA2": {"min_version": "3.0", "reference": "NSS 3.0"},
+        "AES-GCM": {"min_version": "3.15", "reference": "NSS 3.15 (2012)"},
+        "ChaCha20-Poly1305": {"min_version": "3.20", "reference": "NSS 3.20 (2015)"},
+        "X25519": {"min_version": "3.28", "reference": "NSS 3.28 (2016)"}
+      }
+    },
+    "mbedtls": {
+      "display_name": "Mbed TLS",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "1.3.0", "reference": "PolarSSL/Mbed TLS 1.3.0 (2013)"},
+        "TLS1.3": {"min_version": "3.6.0", "reference": "Mbed TLS 3.6.0 (2024, full TLS 1.3)"},
+        "SHA2": {"min_version": "1.3.0", "reference": "Mbed TLS 1.3"},
+        "AES-GCM": {"min_version": "1.3.0", "reference": "Mbed TLS 1.3"},
+        "ChaCha20-Poly1305": {"min_version": "2.12.0", "reference": "Mbed TLS 2.12 (2018)"},
+        "X25519": {"min_version": "2.5.0", "reference": "Mbed TLS 2.5 (Curve25519)"}
+      }
+    },
+    "wolfssl": {
+      "display_name": "wolfSSL",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "2.0.0", "reference": "wolfSSL/CyaSSL 2.0"},
+        "TLS1.3": {"min_version": "3.11.1", "reference": "wolfSSL 3.11.1 (2017)"},
+        "SHA2": {"min_version": "1.0.0", "reference": "wolfSSL 1.0"},
+        "SHA3": {"min_version": "3.10.0", "reference": "wolfSSL 3.10 (2017)"},
+        "AES-GCM": {"min_version": "2.0.0", "reference": "wolfSSL 2.0"},
+        "ChaCha20-Poly1305": {"min_version": "3.6.0", "reference": "wolfSSL 3.6 (2016)"},
+        "X25519": {"min_version": "3.0.0", "reference": "wolfSSL 3.0 (Curve25519)"},
+        "Ed25519": {"min_version": "3.2.0", "reference": "wolfSSL 3.2 (2016)"}
+      }
+    },
+    "libgcrypt": {
+      "display_name": "Libgcrypt",
+      "version_scheme": "generic",
+      "features": {
+        "SHA2": {"min_version": "1.4.0", "reference": "Libgcrypt 1.4"},
+        "SHA3": {"min_version": "1.7.0", "reference": "Libgcrypt 1.7 (2016)"},
+        "AES-GCM": {"min_version": "1.5.0", "reference": "Libgcrypt 1.5 (2011)"},
+        "ChaCha20-Poly1305": {"min_version": "1.7.0", "reference": "Libgcrypt 1.7 (2016)"},
+        "Ed25519": {"min_version": "1.6.0", "reference": "Libgcrypt 1.6 (Ed25519/Curve25519)"},
+        "X25519": {"min_version": "1.6.0", "reference": "Libgcrypt 1.6 (Curve25519)"}
+      }
+    },
+    "go": {
+      "display_name": "Go crypto (stdlib)",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "1.2", "reference": "Go 1.2 (2013)"},
+        "TLS1.3": {"min_version": "1.12", "reference": "Go 1.12 (2019); default in 1.13"},
+        "SHA2": {"min_version": "1.0", "reference": "Go 1.0 (crypto/sha256)"},
+        "AES-GCM": {"min_version": "1.2", "reference": "Go 1.2 (crypto/cipher GCM)"},
+        "ChaCha20-Poly1305": {"min_version": "1.8", "reference": "Go 1.8 (2017)"},
+        "X25519": {"min_version": "1.8", "reference": "Go 1.8 (golang.org/x/crypto/curve25519 in stdlib path)"},
+        "Ed25519": {"min_version": "1.13", "reference": "Go 1.13 (crypto/ed25519)"},
+        "PQ-KEM-hybrid": {"min_version": "1.24", "reference": "Go 1.24 (2025): crypto/mlkem + X25519MLKEM768 default in crypto/tls"}
+      }
+    },
+    "botan": {
+      "display_name": "Botan",
+      "version_scheme": "generic",
+      "features": {
+        "TLS1.2": {"min_version": "1.10.0", "reference": "Botan 1.10 (2011)"},
+        "TLS1.3": {"min_version": "3.0.0", "reference": "Botan 3.0 (2023)"},
+        "SHA2": {"min_version": "1.8.0", "reference": "Botan 1.8"},
+        "SHA3": {"min_version": "1.11.0", "reference": "Botan 1.11"},
+        "AES-GCM": {"min_version": "1.10.0", "reference": "Botan 1.10"},
+        "ChaCha20-Poly1305": {"min_version": "1.11.0", "reference": "Botan 1.11 (2014)"},
+        "X25519": {"min_version": "1.11.0", "reference": "Botan 1.11 (Curve25519)"},
+        "Ed25519": {"min_version": "2.2.0", "reference": "Botan 2.2 (2017)"}
+      }
+    },
+    "libssh": {
+      "display_name": "libssh",
+      "version_scheme": "generic",
+      "features": {
+        "curve25519-sha256": {"min_version": "0.7.0", "reference": "libssh 0.7 (2015)"},
+        "Ed25519": {"min_version": "0.7.0", "reference": "libssh 0.7 (2015)"},
+        "AES-GCM": {"min_version": "0.7.0", "reference": "libssh 0.7 (2015)"},
+        "ChaCha20-Poly1305": {"min_version": "0.8.0", "reference": "libssh 0.8 (2018)"},
+        "rsa-sha2": {"min_version": "0.9.0", "reference": "libssh 0.9 (2019)"}
+      }
+    }
+  },
+  "runtime_aliases": {
+    "_comment": "Normalize detected runtime/library names (from process->runtime mapping or version banners) to a canonical runtime key in 'runtimes'.",
+    "libressl": "openssl",
+    "boringssl": "openssl",
+    "golang": "go",
+    "gpg": "libgcrypt",
+    "gnupg": "libgcrypt",
+    "polarssl": "mbedtls",
+    "mbed tls": "mbedtls",
+    "cyassl": "wolfssl",
+    "nspr": "nss"
+  },
+  "feature_aliases": {
+    "TLSv1.3": "TLS1.3",
+    "TLS 1.3": "TLS1.3",
+    "TLSv1.2": "TLS1.2",
+    "TLS 1.2": "TLS1.2",
+    "SHA-3": "SHA3",
+    "SHA3-256": "SHA3",
+    "SHA3-384": "SHA3",
+    "SHA3-512": "SHA3",
+    "SHA-2": "SHA2",
+    "SHA-256": "SHA2",
+    "SHA-384": "SHA2",
+    "SHA-512": "SHA2",
+    "curve25519-sha256@libssh.org": "curve25519-sha256",
+    "ssh-ed25519": "Ed25519",
+    "chacha20-poly1305@openssh.com": "ChaCha20-Poly1305"
+  },
+  "remediation_targets": {
+    "_comment": "Maps a detected WEAK cryptographic primitive/protocol to the modern replacement it should migrate to, and which capability that replacement requires. The capability check is REACTIVE: a runtime upgrade is only ever proposed when this specific replacement is not supported by the detected runtime. Version age alone never triggers a recommendation. Entries here are the high-value, runtime-version-gated cases (TLS/SSL versions, SSH key exchange / host keys, classical key agreement); broad category coverage for every other catalogued primitive is provided by 'category_targets'.",
+
+    "MD5": {"replacement_feature": "SHA2", "replacement_label": "SHA-256"},
+    "SHA-1": {"replacement_feature": "SHA2", "replacement_label": "SHA-256"},
+    "SHA1": {"replacement_feature": "SHA2", "replacement_label": "SHA-256"},
+
+    "DES": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "3DES": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "TDEA": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "RC4": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+
+    "SSLv2": {"replacement_feature": "TLS1.3", "replacement_label": "TLS 1.3"},
+    "SSLv3": {"replacement_feature": "TLS1.3", "replacement_label": "TLS 1.3"},
+    "SSLV3": {"replacement_feature": "TLS1.3", "replacement_label": "TLS 1.3"},
+    "TLS1.0": {"replacement_feature": "TLS1.2", "replacement_label": "TLS 1.2 or newer (disable TLS 1.0/1.1)"},
+    "TLS1.1": {"replacement_feature": "TLS1.2", "replacement_label": "TLS 1.2 or newer (disable TLS 1.0/1.1)"},
+    "TLS1.2": {"replacement_feature": "TLS1.3", "replacement_label": "TLS 1.3", "fallback_label": "TLS 1.2 (retained as the negotiated floor)"},
+    "DTLS1.0": {"replacement_feature": "TLS1.2", "replacement_label": "DTLS 1.2"},
+
+    "_comment_plaintext": "Plaintext / unauthenticated protocols: the fix is to adopt the protocol's encrypted/authenticated variant (a service-configuration change, not a library-version capability) -> 'always_available'. Names match the knowledge-base canonical names.",
+    "FTP": {"replacement_feature": "secure-variant", "replacement_label": "FTPS (FTP over TLS) or SFTP (file transfer over SSH)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "FTP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "FTPS or SFTP", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "Telnet": {"replacement_feature": "secure-variant", "replacement_label": "SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "HTTP": {"replacement_feature": "secure-variant", "replacement_label": "HTTPS (HTTP over TLS)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "HTTP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "HTTPS (HTTP over TLS)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SNMPv1": {"replacement_feature": "secure-variant", "replacement_label": "SNMPv3 with authPriv (auth + encryption)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SNMPv2c": {"replacement_feature": "secure-variant", "replacement_label": "SNMPv3 with authPriv (auth + encryption)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SMBv1": {"replacement_feature": "secure-variant", "replacement_label": "SMBv3 with signing + encryption (and disable SMBv1)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SMB1": {"replacement_feature": "secure-variant", "replacement_label": "SMBv3 with signing + encryption (and disable SMBv1)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "LDAP": {"replacement_feature": "secure-variant", "replacement_label": "LDAPS (LDAP over TLS) or StartTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "LDAP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "LDAPS or StartTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "rlogin": {"replacement_feature": "secure-variant", "replacement_label": "SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "rsh": {"replacement_feature": "secure-variant", "replacement_label": "SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "rexec": {"replacement_feature": "secure-variant", "replacement_label": "SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "TFTP": {"replacement_feature": "secure-variant", "replacement_label": "SFTP/SCP over SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "TFTP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "SFTP/SCP over SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "POP3 (plaintext)": {"replacement_feature": "secure-variant", "replacement_label": "POP3S (POP3 over TLS) or STARTTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "POP3-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "POP3S or STARTTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "IMAP (plaintext)": {"replacement_feature": "secure-variant", "replacement_label": "IMAPS (IMAP over TLS) or STARTTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "IMAP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "IMAPS or STARTTLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SMTP (plaintext)": {"replacement_feature": "secure-variant", "replacement_label": "SMTP with STARTTLS (or SMTPS)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "SMTP-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "SMTP with STARTTLS (or SMTPS)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "VNC (unencrypted)": {"replacement_feature": "secure-variant", "replacement_label": "VNC over an SSH tunnel or TLS (or RDP with NLA+TLS)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "VNC-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "VNC over SSH/TLS", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "Telnet-plaintext": {"replacement_feature": "secure-variant", "replacement_label": "SSH", "always_available": true, "change_desc": "protocol / service-configuration change"},
+
+    "diffie-hellman-group1-sha1": {"replacement_feature": "curve25519-sha256", "replacement_label": "curve25519-sha256 key exchange"},
+    "diffie-hellman-group14-sha1": {"replacement_feature": "curve25519-sha256", "replacement_label": "curve25519-sha256 key exchange"},
+    "diffie-hellman-group-exchange-sha1": {"replacement_feature": "curve25519-sha256", "replacement_label": "curve25519-sha256 key exchange"},
+    "ssh-rsa-sha1": {"replacement_feature": "rsa-sha2", "replacement_label": "rsa-sha2-256/512 host key signature"},
+    "ssh-dss": {"replacement_feature": "Ed25519", "replacement_label": "Ed25519 host key"},
+
+    "DH-1024": {"replacement_feature": "X25519", "replacement_label": "X25519 (ECDH)", "fallback_label": "DH-3072+"},
+    "DH-2048": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "X25519 or DH-3072+"},
+    "DH-3072": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "X25519 or DH-4096"},
+
+    "_comment_asymmetric": "Two distinct cases. (1) CLASSICALLY weak (RSA-1024, DSA, DH-1024/2048): replace with a stronger CLASSICAL primitive that is always achievable -> 'fallback_label'/'always_available' => validated. (2) Classically OK but QUANTUM-vulnerable (ECDH P-256/P-384, ECDSA, RSA-2048+): the KB flags them for post-quantum risk (Shor), so the correct target is a PQ scheme (ML-KEM hybrid for key agreement, ML-DSA for signatures). Migrating ECDSA->Ed25519 would be a LATERAL move (Ed25519 is equally quantum-broken), so we target PQ and use 'interim_label' for the classical stop-gap: if the runtime lacks PQ support we report PREREQUISITE (upgrade for PQ) while naming the no-PQ interim.",
+    "ECDH-P256": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "X25519"},
+    "ECDH-P384": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "X25519 / ECDH P-384"},
+    "ECDH-secp256k1": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange", "interim_label": "X25519"},
+    "ECDH-Curve25519": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "X25519"},
+    "ECDSA-P256": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "Ed25519 / ECDSA P-384"},
+    "ECDSA-P384": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "Ed25519 / ECDSA P-384"},
+    "ECDSA-secp256k1": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "Ed25519"},
+    "ECDH-P521": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "ECDH P-521 / X25519"},
+    "ECDSA-P521": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "ECDSA P-521 / Ed25519"},
+
+    "_comment_modern_pq_watch": "X25519 and Ed25519 are the modern, classically-strong defaults; they are flagged ONLY for long-term quantum risk (Shor). The role-correct post-quantum target is ML-KEM hybrid for X25519 (key agreement) and ML-DSA for Ed25519 (signatures). The interim is to KEEP the current modern algorithm until the runtime can offer the PQ scheme — never a lateral move to another classical primitive.",
+    "X25519": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid key exchange (e.g. X25519MLKEM768)", "interim_label": "the current X25519"},
+    "Ed25519": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "the current Ed25519"},
+
+    "RSA-Sign": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "RSA-3072+ signature"},
+    "DSS-Sign": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) or a PQ-hybrid signature", "interim_label": "RSA-3072+ signature"},
+
+    "RSA-1024": {"replacement_feature": "RSA-3072", "replacement_label": "RSA-3072+ or ECDSA P-384", "always_available": true, "change_desc": "key-size change (RSA-1024 is classically broken — fix it now)"},
+    "RSA-2048": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) / PQ-hybrid signature", "interim_label": "RSA-3072+"},
+    "RSA-3072": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) / PQ-hybrid signature", "interim_label": "RSA-4096"},
+    "RSA-4096": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) / PQ-hybrid signature", "interim_label": "RSA-4096"},
+
+    "DSA-1024": {"replacement_feature": "Ed25519", "replacement_label": "Ed25519", "fallback_label": "RSA-3072+"},
+    "DSA-2048": {"replacement_feature": "Ed25519", "replacement_label": "Ed25519", "fallback_label": "RSA-3072+"},
+    "DSA-3072": {"replacement_feature": "Ed25519", "replacement_label": "Ed25519", "fallback_label": "RSA-3072+"}
+  },
+  "category_targets": {
+    "_comment": "Blanket coverage keyed by the knowledge-base 'type' of a finding. When a detected primitive has no explicit entry in 'remediation_targets', the recommended replacement is resolved from its category so that EVERY catalogued weak primitive validates against the host runtime. Keys are matched case-insensitively against the finding's kb_type.",
+    "symmetric": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "stream_cipher": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "mode_of_operation": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM (authenticated mode)"},
+    "aead": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM"},
+    "hash": {"replacement_feature": "SHA2", "replacement_label": "SHA-256"},
+    "mac": {"replacement_feature": "SHA2", "replacement_label": "HMAC-SHA-256"},
+    "kdf": {"replacement_feature": "SHA2", "replacement_label": "PBKDF2-HMAC-SHA-256"},
+    "certificate": {"replacement_feature": "SHA2", "replacement_label": "SHA-256 certificate signature"},
+    "asymmetric": {"replacement_feature": "ML-DSA", "replacement_label": "a post-quantum scheme appropriate to the key's role (ML-KEM hybrid for key agreement, ML-DSA for signatures)", "interim_label": "the current classical algorithm at an adequate key size"},
+    "digital_signature": {"replacement_feature": "ML-DSA", "replacement_label": "ML-DSA (NIST FIPS 204) PQ signature", "interim_label": "Ed25519"},
+    "kem": {"replacement_feature": "PQ-KEM-hybrid", "replacement_label": "ML-KEM hybrid (NIST FIPS 203)", "interim_label": "X25519"},
+    "protocol": {"replacement_feature": "secure-variant", "replacement_label": "the protocol's own encrypted/authenticated mode (its TLS/secure variant)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "configuration": {"replacement_feature": "secure-variant", "replacement_label": "the service's own encrypted/authenticated mode (its TLS or native secure variant)", "always_available": true, "change_desc": "protocol / service-configuration change"},
+    "ssh_config": {"replacement_feature": "AES-GCM", "replacement_label": "AES-256-GCM (AEAD)"}
+  },
+  "target_aliases": {
+    "SHA-1": "SHA-1",
+    "SHA1": "SHA-1",
+    "TLS 1.0": "TLS1.0",
+    "TLSv1.0": "TLS1.0",
+    "TLS 1.1": "TLS1.1",
+    "TLSv1.1": "TLS1.1",
+    "TLS 1.2": "TLS1.2",
+    "TLSv1.2": "TLS1.2",
+    "SSLV3": "SSLv3",
+    "SSL 3.0": "SSLv3",
+    "SSLv3.0": "SSLv3",
+    "SSL 2.0": "SSLv2",
+    "TRIPLE DES": "3DES",
+    "3DES-CBC": "3DES",
+    "3DES (TRIPLE DES)": "3DES",
+    "DES-EDE3": "3DES",
+    "DTLS 1.0": "DTLS1.0",
+    "DTLSV1.0": "DTLS1.0",
+    "SSH-RSA (SHA-1)": "ssh-rsa-sha1",
+    "SSH-RSA-SHA1": "ssh-rsa-sha1",
+    "SSH-DSS (DSA)": "ssh-dss",
+    "SSH-DSS": "ssh-dss"
+  }
+}

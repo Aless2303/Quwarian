@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quwarian — Cryptographic Posture Assessment · {{ scan_id[:8] }}</title>
+<style>
+:root {
+  --bg:        #f4f6f9;
+  --paper:     #ffffff;
+  --border:    #e2e6ed;
+  --border2:   #f0f2f6;
+  --text:      #111827;
+  --muted:     #6b7280;
+  --muted2:    #9ca3af;
+  --navy:      #1a2744;
+  --navy2:     #0f1d38;
+  --accent:    #2563eb;
+  --c:         #dc2626;  --c-bg: #fef2f2;  --c-bd: #fca5a5;
+  --h:         #ea580c;  --h-bg: #fff7ed;  --h-bd: #fdba74;
+  --m:         #d97706;  --m-bg: #fffbeb;  --m-bd: #fcd34d;
+  --l:         #2563eb;  --l-bg: #eff6ff;  --l-bd: #93c5fd;
+  --green:     #16a34a;  --green-bg: #f0fdf4; --green-bd: #86efac;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:13.5px}
+body{font-family:'DM Sans',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+@media print{
+  body{background:#fff;font-size:11px}
+  :root{--bg:#fff;--paper:#fff;--border:#d1d5db;--border2:#e5e7eb}
+  .no-print,.toolbar{display:none!important}
+  .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page-break{page-break-after:always;break-after:page}
+  .card{break-inside:avoid;page-break-inside:avoid}
+  .card-body{display:block!important}
+  .card-body .card-inner{display:grid!important}
+  .card-fix{display:none!important}
+  .pg-fix{display:none!important}
+  .fixed-badge{display:none!important}
+  .pg-fixed-badge{display:none!important}
+  .pg-arrow{display:none!important}
+  .pg-body{display:block!important}
+  .port-group{break-inside:avoid;page-break-inside:avoid}
+  .host-block.collapsed .card{display:block!important}
+  .host-block.collapsed .port-group{display:block!important}
+  .sev-group.collapsed .sev-cards-wrap{display:block!important}
+  .export-modal-overlay{display:none!important}
+  @page{size:A4;margin:18mm 16mm 22mm 16mm}
+  {% if pdf_mode %}#view-sev{display:none!important}
+  #view-host{display:block!important}
+  .prog-wrap{display:none!important}
+  .host-block{break-inside:avoid;page-break-inside:avoid}
+  .card{break-inside:auto!important;page-break-inside:auto!important}
+  .port-group{break-inside:auto!important;page-break-inside:auto!important}
+  .card-body .card-inner{display:flex!important;flex-wrap:wrap!important;gap:10px 16px!important}
+  .card-inner > div{flex:0 0 30%!important;min-width:120px!important;box-sizing:border-box!important}
+  .card-inner > div.ci-wide{flex:0 0 100%!important}
+  .pg-body .card{margin-left:0!important;border-left:none!important}{% endif %}
+}
+.exec-summary{background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:22px 26px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.exec-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--navy);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--navy)}
+.exec-body p{font-size:.84rem;line-height:1.65;color:#374151;margin-bottom:8px}
+.exec-risk-row{display:flex;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--border)}
+.eri-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:3px;font-weight:700}
+.eri-val{font-size:.78rem;font-weight:700;font-family:monospace;padding:3px 10px;border-radius:5px}
+.eri-critical{background:var(--c-bg);color:var(--c);border:1px solid var(--c-bd)}
+.eri-neutral{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.cover{background:linear-gradient(135deg,var(--navy2) 0%,#1e3a5f 60%,#1a3a6b 100%);color:#fff;padding:56px 56px 40px;display:flex;flex-direction:column;gap:32px}
+.cover-row1{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.cover-brand{display:flex;align-items:center;gap:14px}
+.cover-logo{width:48px;height:48px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.cover-brand-name{font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;opacity:.55}
+.cover-brand-title{font-size:1.6rem;font-weight:700;letter-spacing:-0.3px}
+.cover-brand-sub{font-size:0.85rem;opacity:.6;margin-top:3px}
+.cover-meta-box{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:14px 22px;display:grid;grid-template-columns:auto auto;gap:4px 20px;font-size:0.76rem}
+.cover-meta-box .lbl{opacity:.5}
+.cover-meta-box .val{font-family:monospace;font-weight:600}
+.cover-row2{display:flex;gap:24px;border-top:1px solid rgba(255,255,255,0.1);padding-top:24px;flex-wrap:wrap}
+.cover-stat-n{font-size:2rem;font-weight:700;line-height:1}
+.cover-stat-l{font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;opacity:.5;margin-top:4px}
+.cs-total{color:#fff}.cs-c{color:#fca5a5}.cs-h{color:#fdba74}.cs-m{color:#fcd34d}.cs-l{color:#93c5fd}.cs-i{color:#cbd5e1}
+.toolbar{background:var(--paper);border-bottom:1px solid var(--border);padding:10px 32px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.view-toggle{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.vtbtn{padding:6px 16px;font-size:0.77rem;font-weight:600;cursor:pointer;background:none;border:none;color:var(--muted);font-family:inherit;transition:all .15s;white-space:nowrap}
+.vtbtn.on{background:var(--navy);color:#fff}
+.filter-chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:4px 12px;border-radius:20px;font-size:0.71rem;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .15s;user-select:none;font-family:monospace}
+.chip-c{background:var(--c-bg);color:var(--c);border-color:var(--c-bd)}
+.chip-h{background:var(--h-bg);color:var(--h);border-color:var(--h-bd)}
+.chip-m{background:var(--m-bg);color:var(--m);border-color:var(--m-bd)}
+.chip-l{background:var(--l-bg);color:var(--l);border-color:var(--l-bd)}
+.chip.off{opacity:.28;filter:grayscale(.8)}
+.toolbar-right{margin-left:auto;display:flex;gap:8px}
+.tbtn{padding:6px 14px;border-radius:5px;font-size:0.76rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);font-family:inherit}
+.tbtn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.main{max-width:1080px;margin:0 auto;padding:28px 32px 80px}
+.sec-head{display:flex;align-items:center;gap:10px;margin:32px 0 16px}
+.sec-num{width:26px;height:26px;background:var(--navy);border-radius:5px;color:#fff;font-size:0.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-title{font-size:1.05rem;font-weight:700;color:var(--navy)}
+.sec-note{font-size:0.73rem;color:var(--muted);margin-left:auto;font-family:monospace}
+.host-block{background:var(--paper);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.host-head{background:var(--navy);padding:11px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;user-select:none;transition:opacity .15s}
+.host-head:hover{opacity:.88}
+.hh-ip{font-family:monospace;font-weight:600;font-size:.97rem;color:#fff}
+.hh-svc{font-size:.71rem;color:rgba(255,255,255,.5)}
+.hh-counts{margin-left:auto;display:flex;gap:5px}
+.hc{font-family:monospace;font-size:.68rem;font-weight:700;padding:2px 9px;border-radius:4px}
+.hc-c{background:rgba(220,38,38,.25);color:#fca5a5}
+.hc-h{background:rgba(234,88,12,.25);color:#fdba74}
+.hc-m{background:rgba(217,119,6,.2);color:#fcd34d}
+.hc-l{background:rgba(37,99,235,.25);color:#93c5fd}
+.host-head .collapse-arrow{margin-left:10px;font-size:.7rem;color:rgba(255,255,255,.5);transition:transform .2s;display:inline-block}
+.host-block.collapsed .collapse-arrow{transform:rotate(-90deg)}
+.host-block.collapsed .card{display:none}
+.card{border-bottom:1px solid var(--border2)}
+.card:last-child{border-bottom:none}
+.card-hdr{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;user-select:none;transition:background .12s;background:var(--paper)}
+.card-hdr:hover{background:#f8fafc}
+.card-fix{width:16px;height:16px;cursor:pointer;accent-color:var(--green);flex-shrink:0}
+.cpt-id{font-family:monospace;font-size:.74rem;color:var(--muted2);width:130px;flex-shrink:0}
+.sev-pip{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sp-c{background:var(--c);box-shadow:0 0 5px var(--c)}
+.sp-h{background:var(--h);box-shadow:0 0 5px var(--h)}
+.sp-m{background:var(--m);box-shadow:0 0 4px var(--m)}
+.sp-l{background:var(--l)}
+.algo-name{font-weight:600;font-size:.86rem;flex:1;color:var(--text)}
+.card-tags{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.tag{font-family:monospace;font-size:.66rem;color:var(--muted);background:var(--bg);padding:2px 7px;border-radius:4px;border:1px solid var(--border)}
+.cert-warn-tag{color:var(--h);border-color:var(--h-bd);font-weight:700}
+.hh-os{font-size:.68rem;color:rgba(255,255,255,.45);font-style:italic;margin-left:4px}
+.sev-pill{font-family:monospace;font-size:.66rem;font-weight:700;padding:2px 9px;border-radius:4px}
+.sp-pill-c{background:var(--c-bg);color:var(--c);border:1px solid var(--c-bd)}
+.sp-pill-h{background:var(--h-bg);color:var(--h);border:1px solid var(--h-bd)}
+.sp-pill-m{background:var(--m-bg);color:var(--m);border:1px solid var(--m-bd)}
+.sp-pill-l{background:var(--l-bg);color:var(--l);border:1px solid var(--l-bd)}
+.sp-pill-i{background:var(--bg);color:var(--muted2);border:1px solid var(--border)}
+.arrow{color:var(--muted2);font-size:.65rem;transition:transform .18s;flex-shrink:0;margin-left:4px}
+.card.open .arrow{transform:rotate(90deg)}
+.card.remediated .card-hdr{background:#f9fafb}
+.card.remediated .algo-name{text-decoration:line-through;color:var(--muted)}
+.card.remediated .sev-pill{opacity:.35}
+.fixed-badge{font-size:.63rem;font-weight:700;font-family:monospace;color:var(--green);background:var(--green-bg);border:1px solid var(--green-bd);padding:1px 7px;border-radius:4px;display:none}
+.card.remediated .fixed-badge{display:inline}
+.card-body{display:none}
+.card.open .card-body{display:block}
+.card-inner{padding:14px 18px 16px;border-top:1px solid var(--border);background:#fbfcff;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 20px}
+.ci-label{font-size:.63rem;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:4px;font-weight:700}
+.ci-val{font-size:.81rem;font-family:monospace;color:var(--text)}
+.ci-val.prose{font-family:inherit}
+.ci-wide{grid-column:1/-1}
+.threat-box{background:var(--c-bg);border:1px solid var(--c-bd);border-radius:6px;padding:10px 14px;font-size:.81rem;color:#b91c1c;line-height:1.55}
+.advice-box{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:6px;padding:10px 14px;font-size:.81rem;color:#166534;line-height:1.55}
+.info-box{background:var(--l-bg);border:1px solid var(--l-bd);border-radius:6px;padding:10px 14px;font-size:.81rem;color:#1e40af;line-height:1.55}
+.sev-divider{display:flex;align-items:center;gap:12px;margin:28px 0 12px;cursor:pointer;user-select:none}
+.sev-divider .collapse-arrow{font-size:.7rem;color:var(--muted);transition:transform .2s;display:inline-block}
+.sev-group.collapsed .collapse-arrow{transform:rotate(-90deg)}
+.sev-group.collapsed .sev-cards-wrap{display:none}
+.sev-divider-label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;padding:4px 14px;border-radius:20px}
+.sdl-c{background:var(--c-bg);color:var(--c);border:1.5px solid var(--c-bd)}
+.sdl-h{background:var(--h-bg);color:var(--h);border:1.5px solid var(--h-bd)}
+.sdl-m{background:var(--m-bg);color:var(--m);border:1.5px solid var(--m-bd)}
+.sdl-l{background:var(--l-bg);color:var(--l);border:1.5px solid var(--l-bd)}
+.sdl-i{background:var(--bg);color:var(--muted2);border:1.5px solid var(--border)}
+.sev-divider-line{flex:1;height:1px;background:var(--border)}
+.sev-divider-count{font-size:.7rem;color:var(--muted);font-family:monospace;white-space:nowrap}
+.card-hdr .host-tag{font-family:monospace;font-size:.68rem;color:var(--accent);background:#eff6ff;padding:2px 8px;border-radius:4px;border:1px solid #bfdbfe;flex-shrink:0}
+.prog-wrap{background:var(--paper);border:1px solid var(--border);border-radius:8px;padding:16px 20px;margin-top:28px;display:flex;align-items:center;gap:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.prog-label{font-size:.71rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);width:150px;flex-shrink:0}
+.prog-outer{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+.prog-inner{height:100%;background:var(--green);border-radius:4px;transition:width .4s ease}
+.prog-text{font-size:.78rem;font-family:monospace;font-weight:700;color:var(--green);width:90px;text-align:right;white-space:nowrap}
+.view-pane{display:none}
+.view-pane.active{display:block}
+.empty-state{background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:40px;text-align:center;color:var(--muted);font-size:.9rem;margin:20px 0}
+/* ── Export Modal ── */
+.export-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center}
+.export-modal-overlay.open{display:flex}
+.export-modal{background:var(--paper);border-radius:12px;width:min(680px,92vw);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.em-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.em-title{font-size:1rem;font-weight:700;color:var(--navy)}
+.em-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted);padding:4px 8px}
+.em-body{padding:20px 24px;overflow-y:auto;flex:1}
+.em-section{margin-bottom:18px}
+.em-section-title{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.em-section-actions{margin-left:auto;display:flex;gap:6px}
+.em-section-actions button{font-size:.63rem;font-family:monospace;padding:2px 8px;border-radius:3px;border:1px solid var(--border);background:none;color:var(--accent);cursor:pointer}
+.em-section-actions button:hover{background:var(--l-bg)}
+.em-grid{display:flex;flex-wrap:wrap;gap:6px}
+.em-check{display:flex;align-items:center;gap:5px;font-family:monospace;font-size:.76rem;padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:var(--bg);cursor:pointer;user-select:none;transition:all .12s}
+.em-check:hover{border-color:var(--accent)}
+.em-check.selected{background:var(--navy);color:#fff;border-color:var(--navy)}
+.em-check input{display:none}
+.em-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.em-range label{font-size:.7rem;color:var(--muted);font-weight:600}
+.em-range select{font-family:monospace;font-size:.76rem;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--paper)}
+.em-range button{font-size:.7rem;padding:4px 12px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+.em-counter{font-size:.76rem;color:var(--muted);font-family:monospace;padding:10px 0;border-top:1px solid var(--border);margin-top:10px}
+.em-counter strong{color:var(--navy)}
+.em-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.em-btn{padding:8px 20px;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--border)}
+.em-btn-cancel{background:none;color:var(--muted)}
+.em-btn-export{background:var(--navy);color:#fff;border-color:var(--navy)}
+.em-btn-export:hover{opacity:.9}
+/* CPT finder */
+.em-cpt-search{width:100%;padding:6px 10px;font-family:monospace;font-size:.76rem;border:1px solid var(--border);border-radius:5px;margin-bottom:6px}
+.em-cpt-list{max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:5px;background:var(--bg)}
+.em-cpt-list label{display:flex;align-items:center;gap:6px;padding:3px 10px;font-family:monospace;font-size:.74rem;cursor:pointer;border-bottom:1px solid var(--border2)}
+.em-cpt-list label:hover{background:var(--l-bg)}
+.em-cpt-list label.hidden{display:none}
+.em-cpt-list input[type=checkbox]{accent-color:var(--navy);width:14px;height:14px;flex-shrink:0}
+.em-cpt-sev{display:inline-block;width:7px;height:7px;border-radius:50%;flex-shrink:0}
+/* ── Port-Group (grouped cards) ── */
+.port-group{border-bottom:1px solid var(--border2)}
+.port-group:last-child{border-bottom:none}
+.pg-hdr{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;user-select:none;transition:background .12s;background:var(--paper)}
+.pg-hdr:hover{background:#f8fafc}
+.pg-fix{width:16px;height:16px;cursor:pointer;accent-color:var(--green);flex-shrink:0}
+.pg-hdr .algo-name{display:flex;align-items:center;gap:0;flex:1}
+.pg-algo-chips{display:flex;gap:0;flex-wrap:wrap;align-items:center}
+.pg-algo-chip{font-size:.86rem;font-weight:600;color:var(--text);white-space:nowrap}
+.pg-algo-chip::after{content:', ';white-space:pre}
+.pg-algo-chip:last-child::after{content:''}
+.pg-arrow{color:var(--muted2);font-size:.65rem;transition:transform .18s;flex-shrink:0;margin-left:4px}
+.port-group.pg-open .pg-arrow{transform:rotate(90deg)}
+.pg-body{display:none;border-top:1px solid var(--border);background:#fafbfd}
+.port-group.pg-open .pg-body{display:block}
+.pg-body .card{margin-left:18px;border-left:2px solid var(--border)}
+.pg-body .card:last-child{border-bottom:none}
+.port-group.pg-remediated .pg-hdr{background:#f9fafb}
+.port-group.pg-remediated .pg-hdr .algo-name{text-decoration:line-through;color:var(--muted)}
+.pg-fixed-badge{font-size:.63rem;font-weight:700;font-family:monospace;color:var(--green);background:var(--green-bg);border:1px solid var(--green-bd);padding:1px 7px;border-radius:4px;display:none}
+.port-group.pg-remediated .pg-fixed-badge{display:inline}
+.pg-hdr .host-tag{font-family:monospace;font-size:.68rem;color:var(--accent);background:#eff6ff;padding:2px 8px;border-radius:4px;border:1px solid #bfdbfe;flex-shrink:0}
+@media screen and (max-width:800px){
+  .cover{padding:32px 24px 28px}
+  .main{padding:20px 16px 60px}
+  .toolbar{padding:10px 16px}
+  .card-inner{grid-template-columns:1fr 1fr}
+  .cover-row1{flex-direction:column}
+}
+@media screen and (max-width:500px){
+  .card-inner{grid-template-columns:1fr}
+  .card-tags{display:none}
+  .pg-algo-chips{display:none}
+}
+</style>
+</head>
+<body>
+{# ── Jinja2 macros ── #}
+{% macro sev_key(severity) -%}
+  {%- if severity == 'Critical' %}c{% elif severity == 'High' %}h{% elif severity == 'Medium' %}m{% elif severity == 'Low' %}l{% else %}i{% endif -%}
+{%- endmacro %}
+
+{% macro render_card(f, show_host_tag=false) %}
+<div class="card" data-sev="{{ sev_key(f.severity) }}" data-fid="{{ f.finding_id }}" data-ip="{{ f.ip_address }}" data-port="{{ f.port | default('', true) }}" data-svc="{{ f.service_type | default('', true) }}">
+  <div class="card-hdr" onclick="toggleCard(this.parentElement)">
+    <input type="checkbox" class="card-fix" onclick="event.stopPropagation();fixCard(this)" title="Mark as remediated">
+    <span class="cpt-id">{{ f.finding_id[:8] }}</span>
+    <span class="sev-pip sp-{{ sev_key(f.severity) }}"></span>
+    <span class="algo-name">{{ f.canonical_name }}</span>
+    <span class="card-tags">
+      {% if f.port %}<span class="tag">{{ f.port }}{% if f.protocol %}/{{ f.protocol }}{% endif %}</span>{% endif %}
+      {% if f.service_name %}<span class="tag">{{ f.service_name }}</span>{% elif f.service_type %}<span class="tag">{{ f.service_type }}</span>{% endif %}
+      {% if f.cert_expiry_warning %}<span class="tag cert-warn-tag">{{ f.cert_expiry_warning }}</span>{% endif %}
+      {% if f.cert_is_self_signed %}<span class="tag cert-warn-tag">Self-signed</span>{% endif %}
+      {% if f.is_manual %}<span class="tag" style="background:#7c3aed22;color:#c4b5fd;border-color:#7c3aed55">Manual</span>{% endif %}
+      {% if f.is_overridden %}<span class="tag" style="background:#d9770622;color:#fcd34d;border-color:#d9770655">Edited</span>{% endif %}
+    </span>
+    {% if show_host_tag %}<span class="host-tag">{{ f.ip_address }}</span>{% endif %}
+    <span class="sev-pill sp-pill-{{ sev_key(f.severity) }}">{{ f.severity }}</span>
+    <span class="fixed-badge">FIXED</span>
+    <span class="arrow">&#x25B6;</span>
+  </div>
+  <div class="card-body">
+    <div class="card-inner">
+      <div><div class="ci-label">Algorithm / Cipher</div><div class="ci-val">{{ f.canonical_name }}</div></div>
+      <div><div class="ci-label">Host</div><div class="ci-val">{{ f.ip_address }}</div></div>
+      <div><div class="ci-label">Port / Protocol</div><div class="ci-val">{{ f.port | default('&#x2014;', true) }}{% if f.protocol %} / {{ f.protocol }}{% endif %}</div></div>
+      <div><div class="ci-label">Service</div><div class="ci-val">{{ f.service_name | default(f.service_type | default('&#x2014;', true), true) }}</div></div>
+      <div><div class="ci-label">Severity</div><div class="ci-val">{{ f.severity }}</div></div>
+      <div><div class="ci-label">OID</div><div class="ci-val">{{ f.oid | default('&#x2014;', true) }}</div></div>
+      {% if f.algorithm_role %}
+      <div class="ci-wide"><div class="ci-label">Role / Context</div>
+        <div class="info-box">{{ f.algorithm_role }}</div></div>
+      {% endif %}
+      {% if f.cert_summary %}
+      <div class="ci-wide"><div class="ci-label">Certificate Details</div>
+        <div class="{% if f.cert_is_expired %}threat-box{% elif f.cert_is_self_signed %}threat-box{% else %}info-box{% endif %}">{{ f.cert_summary }}</div></div>
+      {% endif %}
+      {% if f.kb_attack %}
+      <div class="ci-wide"><div class="ci-label">Attack Vector</div>
+        <div class="threat-box">{{ f.kb_attack }}</div></div>
+      {% endif %}
+      {% if f.contextual_advice %}
+      <div class="ci-wide"><div class="ci-label">Recommendation</div>
+        <div class="advice-box">{{ f.contextual_advice | replace('&', '&amp;') | replace('<', '&lt;') | replace('>', '&gt;') | replace('\n\n', '<br><br>') | safe }}</div></div>
+      {% elif f.advice %}
+      <div class="ci-wide"><div class="ci-label">Recommendation</div>
+        <div class="advice-box">{{ f.advice }}</div></div>
+      {% endif %}
+      {% if f.host_runtime or f.host_process %}
+      <div class="ci-wide"><div class="ci-label">Credentialed Host Inspection</div>
+        <div class="info-box">{% if f.host_process %}Process: {{ f.host_process }}{% if f.host_runtime %} · {% endif %}{% endif %}{% if f.host_runtime %}Library / Runtime: {{ f.host_runtime }} {{ f.host_runtime_version or '?' }}{% endif %}</div></div>
+      {% endif %}
+      {% if f.remediation_note %}
+      <div class="ci-wide"><div class="ci-label">Remediation Validation</div>
+        <div class="{% if f.remediation_status == 'prerequisite' %}threat-box{% elif f.remediation_status == 'unknown' %}info-box{% else %}advice-box{% endif %}">{{ f.remediation_note }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# ── Port-group macro for pdf_mode (server-side grouping) ── #}
+{% macro render_grouped_cards(card_list, show_host_tag=false) %}
+  {# Build groups by ip|port|severity #}
+  {% set groups = {} %}
+  {% set order = [] %}
+  {% for f in card_list %}
+    {% set key = f.ip_address ~ '|' ~ (f.port | default('', true)) ~ '|' ~ sev_key(f.severity) %}
+    {% if key not in groups %}
+      {% set _ = groups.update({key: []}) %}
+      {% set _ = order.append(key) %}
+    {% endif %}
+    {% set _ = groups[key].append(f) %}
+  {% endfor %}
+  {% for key in order %}
+    {% set grp = groups[key] %}
+    {% if grp | length >= 2 %}
+      {% set first = grp[0] %}
+      {# Build CPT-ID label #}
+      {% if grp | length == 2 %}
+        {% set cpt_label = grp[0].finding_id[:8] ~ ', ' ~ grp[1].finding_id[:8] %}
+      {% else %}
+        {% set cpt_label = grp[0].finding_id[:8] ~ ' … ' ~ grp[-1].finding_id[:8] %}
+      {% endif %}
+      <div class="port-group pg-open" data-sev="{{ sev_key(first.severity) }}" data-port="{{ first.port | default('', true) }}" data-svc="{{ first.service_type | default('', true) }}" data-ip="{{ first.ip_address }}">
+        <div class="pg-hdr">
+          <span class="cpt-id">{{ cpt_label }}</span>
+          <span class="sev-pip sp-{{ sev_key(first.severity) }}"></span>
+          <span class="algo-name"><span class="pg-algo-chips">{% for f in grp %}<span class="pg-algo-chip">{{ f.canonical_name }}</span>{% endfor %}</span></span>
+          <span class="card-tags">
+            {% if first.port %}<span class="tag">{{ first.port }}{% if first.protocol %}/{{ first.protocol }}{% endif %}</span>{% endif %}
+            {% if first.service_name %}<span class="tag">{{ first.service_name }}</span>{% elif first.service_type %}<span class="tag">{{ first.service_type }}</span>{% endif %}
+          </span>
+          {% if show_host_tag %}<span class="host-tag">{{ first.ip_address }}</span>{% endif %}
+          <span class="sev-pill sp-pill-{{ sev_key(first.severity) }}">{{ first.severity }}</span>
+        </div>
+        <div class="pg-body" style="display:block">
+          {% for f in grp %}
+            {{ render_card(f, show_host_tag) }}
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      {{ render_card(grp[0], show_host_tag) }}
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+{# ── COVER ── #}
+<div class="cover page-break">
+  <div class="cover-row1">
+    <div>
+      <div class="cover-brand">
+        <div class="cover-logo">&#x1F510;</div>
+        <div>
+          <div class="cover-brand-name">QUWARIAN</div>
+          <div class="cover-brand-title">Cryptographic Posture Assessment</div>
+          <div class="cover-brand-sub">Network Cryptography Audit Report</div>
+        </div>
+      </div>
+    </div>
+    <div class="cover-meta-box">
+      <span class="lbl">Scan ID</span><span class="val">{{ scan_id[:16] }}</span>
+      <span class="lbl">Run ID</span><span class="val">{{ run_id[:12] }}</span>
+      <span class="lbl">Generated</span><span class="val">{{ generated_at }}</span>
+      <span class="lbl">Device Type</span><span class="val">{{ device_type }}</span>
+      <span class="lbl">Hosts</span><span class="val">{{ summary.hosts | length }}</span>
+      {% if kb_filename %}
+      <span class="lbl">Knowledge Base</span><span class="val">{{ kb_filename }}{% if kb_modified_at %} ({{ kb_modified_at }}){% endif %}</span>
+      {% endif %}
+      <span class="lbl">Services</span><span class="val">{{ service_list }}</span>
+    </div>
+  </div>
+  <div class="cover-row2">
+    <div><div class="cover-stat-n cs-total">{{ summary.total_findings }}</div><div class="cover-stat-l">Total Findings</div></div>
+    <div><div class="cover-stat-n cs-c">{{ summary.critical_count }}</div><div class="cover-stat-l">Critical</div></div>
+    <div><div class="cover-stat-n cs-h">{{ summary.high_count }}</div><div class="cover-stat-l">High</div></div>
+    <div><div class="cover-stat-n cs-m">{{ summary.medium_count }}</div><div class="cover-stat-l">Medium</div></div>
+    <div><div class="cover-stat-n cs-l">{{ summary.low_count }}</div><div class="cover-stat-l">Low</div></div>
+    {% if summary.informational_count %}<div><div class="cover-stat-n cs-i">{{ summary.informational_count }}</div><div class="cover-stat-l">Informational</div></div>{% endif %}
+  </div>
+</div>
+
+{# ── TOOLBAR ── #}
+<div class="toolbar no-print">
+  <div class="view-toggle">
+    <button class="vtbtn on" onclick="switchView('host',this)">By Host</button>
+    <button class="vtbtn" onclick="switchView('sev',this)">By Severity</button>
+  </div>
+  <div class="filter-chips">
+    <span class="chip chip-c" onclick="toggleChip(this)" data-sev="c">Critical {{ summary.critical_count }}</span>
+    <span class="chip chip-h" onclick="toggleChip(this)" data-sev="h">High {{ summary.high_count }}</span>
+    <span class="chip chip-m" onclick="toggleChip(this)" data-sev="m">Medium {{ summary.medium_count }}</span>
+    <span class="chip chip-l" onclick="toggleChip(this)" data-sev="l">Low {{ summary.low_count }}</span>
+  </div>
+  <div class="toolbar-right">
+    <button class="tbtn tbtn-primary" onclick="openExportModal()">Export PDF</button>
+  </div>
+</div>
+
+{# ── MAIN CONTENT ── #}
+<div class="main">
+
+{# ── Executive Summary ── #}
+<div class="exec-summary">
+  <div class="exec-title">Executive Summary</div>
+  <div class="exec-body">
+    <p>This assessment identified <strong>{{ summary.total_findings }}</strong> cryptographic findings across
+       <strong>{{ summary.hosts | length }}</strong> hosts.
+       {% if summary.critical_count %} Of these, <strong>{{ summary.critical_count }}</strong> are rated <strong>Critical</strong> and require immediate attention.{% endif %}
+       {% if summary.high_count %} <strong>{{ summary.high_count }}</strong> findings are rated <strong>High</strong> severity.{% endif %}
+    </p>
+    {% if summary.expired_certs or summary.expiring_soon_certs or summary.self_signed_certs %}
+    <p style="margin-top:4px">
+       Certificate analysis:
+       {% if summary.expired_certs %} <strong>{{ summary.expired_certs }}</strong> expired certificate{{ 's' if summary.expired_certs != 1 else '' }}.{% endif %}
+       {% if summary.expiring_soon_certs %} <strong>{{ summary.expiring_soon_certs }}</strong> certificate{{ 's' if summary.expiring_soon_certs != 1 else '' }} expiring within 30 days.{% endif %}
+       {% if summary.self_signed_certs %} <strong>{{ summary.self_signed_certs }}</strong> self-signed certificate{{ 's' if summary.self_signed_certs != 1 else '' }}.{% endif %}
+    </p>
+    {% endif %}
+    <div class="exec-risk-row">
+      <div>
+        <div class="eri-label">Risk Level</div>
+        {% if summary.critical_count %}
+        <div class="eri-val eri-critical">CRITICAL</div>
+        {% elif summary.high_count %}
+        <div class="eri-val eri-critical">HIGH</div>
+        {% else %}
+        <div class="eri-val eri-neutral">MODERATE</div>
+        {% endif %}
+      </div>
+      <div>
+        <div class="eri-label">Device Type</div>
+        <div class="eri-val eri-neutral">{{ device_type }}</div>
+      </div>
+      <div>
+        <div class="eri-label">Scan ID</div>
+        <div class="eri-val eri-neutral">{{ scan_id[:16] }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── VIEW: By Host ── #}
+<div id="view-host" class="view-pane active">
+  <div class="sec-head">
+    <div class="sec-num">1</div>
+    <div class="sec-title">Findings by Host</div>
+    <div class="sec-note">{{ summary.hosts | length }} hosts</div>
+  </div>
+
+  {% for ip, host_findings in findings_by_host %}
+  {% set ns = namespace(hc=0, hh=0, hm=0, hl=0) %}
+  {% for f in host_findings %}
+    {% if f.severity == 'Critical' %}{% set ns.hc = ns.hc + 1 %}
+    {% elif f.severity == 'High' %}{% set ns.hh = ns.hh + 1 %}
+    {% elif f.severity == 'Medium' %}{% set ns.hm = ns.hm + 1 %}
+    {% elif f.severity == 'Low' %}{% set ns.hl = ns.hl + 1 %}{% endif %}
+  {% endfor %}
+  <div class="host-block">
+    <div class="host-head" onclick="toggleHost(this.parentElement)">
+      <span class="hh-ip">{{ ip }}</span>
+      {% if os_guesses_map.get(ip) %}<span class="hh-os">· {{ os_guesses_map[ip] }}</span>{% endif %}
+      <span class="hh-svc">{{ host_services.get(ip, '') }}</span>
+      <span class="hh-counts">
+        {% if ns.hc %}<span class="hc hc-c">{{ ns.hc }}</span>{% endif %}
+        {% if ns.hh %}<span class="hc hc-h">{{ ns.hh }}</span>{% endif %}
+        {% if ns.hm %}<span class="hc hc-m">{{ ns.hm }}</span>{% endif %}
+        {% if ns.hl %}<span class="hc hc-l">{{ ns.hl }}</span>{% endif %}
+      </span>
+      <span class="collapse-arrow">&#x25BC;</span>
+    </div>
+    {% if pdf_mode %}
+      {{ render_grouped_cards(host_findings) }}
+    {% else %}
+    {% for f in host_findings %}
+      {{ render_card(f) }}
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">No findings recorded for this scan.</div>
+  {% endfor %}
+</div>
+
+{# ── VIEW: By Severity ── #}
+<div id="view-sev" class="view-pane">
+  <div class="sec-head">
+    <div class="sec-num">2</div>
+    <div class="sec-title">Findings by Severity</div>
+    <div class="sec-note">{{ summary.total_findings }} findings</div>
+  </div>
+
+  {% for sev_label, sev_findings in findings_by_severity %}
+  <div class="sev-group" data-sev="{{ sev_key(sev_label) }}">
+    <div class="sev-divider" onclick="toggleSevGroup(this.parentElement)">
+      <span class="sev-divider-label sdl-{{ sev_key(sev_label) }}">{{ sev_label }}</span>
+      <span class="sev-divider-line"></span>
+      <span class="sev-divider-count">{{ sev_findings | length }} findings</span>
+      <span class="collapse-arrow">&#x25BC;</span>
+    </div>
+    <div class="sev-cards-wrap">
+      {% if pdf_mode %}
+        {{ render_grouped_cards(sev_findings, show_host_tag=true) }}
+      {% else %}
+      {% for f in sev_findings %}
+        {{ render_card(f, show_host_tag=true) }}
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Progress Bar ── #}
+<div class="prog-wrap no-print">
+  <div class="prog-label">Remediation Progress</div>
+  <div class="prog-outer"><div class="prog-inner" id="prog-bar" style="width:0%"></div></div>
+  <div class="prog-text" id="prog-text">0 / {{ summary.total_findings }}</div>
+</div>
+
+</div>{# /.main #}
+
+{# ── Export PDF Modal ── #}
+<div class="export-modal-overlay no-print" id="export-modal">
+  <div class="export-modal">
+    <div class="em-header">
+      <div class="em-title">Export PDF &mdash; Filter Findings</div>
+      <button class="em-close" onclick="closeExportModal()">&times;</button>
+    </div>
+    <div class="em-body">
+
+      <div class="em-section">
+        <div class="em-section-title">Severity
+          <div class="em-section-actions"><button onclick="emToggleAll('sev',true)">All</button><button onclick="emToggleAll('sev',false)">None</button></div>
+        </div>
+        <div class="em-grid" id="em-sev-grid"></div>
+      </div>
+
+      <div class="em-section">
+        <div class="em-section-title">Hosts (IPs)
+          <div class="em-section-actions"><button onclick="emToggleAll('ip',true)">All</button><button onclick="emToggleAll('ip',false)">None</button></div>
+        </div>
+        <div class="em-grid" id="em-ip-grid"></div>
+      </div>
+
+      <div class="em-section">
+        <div class="em-section-title">Ports
+          <div class="em-section-actions"><button onclick="emToggleAll('port',true)">All</button><button onclick="emToggleAll('port',false)">None</button></div>
+        </div>
+        <div class="em-grid" id="em-port-grid"></div>
+      </div>
+
+      <div class="em-section">
+        <div class="em-section-title">Services
+          <div class="em-section-actions"><button onclick="emToggleAll('svc',true)">All</button><button onclick="emToggleAll('svc',false)">None</button></div>
+        </div>
+        <div class="em-grid" id="em-svc-grid"></div>
+      </div>
+
+      <div class="em-section">
+        <div class="em-section-title">Individual Findings
+          <div class="em-section-actions"><button onclick="emToggleAll('fid',true)">All</button><button onclick="emToggleAll('fid',false)">None</button></div>
+        </div>
+        <input type="text" class="em-cpt-search" id="em-cpt-search" placeholder="Search CPT-001, CPT-002 …" oninput="emFilterCptList()">
+        <div class="em-cpt-list" id="em-cpt-list"></div>
+      </div>
+
+      <div class="em-counter" id="em-counter"></div>
+    </div>
+    <div class="em-footer">
+      <button class="em-btn em-btn-cancel" onclick="closeExportModal()">Cancel</button>
+      <button class="em-btn em-btn-export" id="em-export-btn" onclick="exportPdf()">Export PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── View switching ── */
+function switchView(v, btn) {
+  document.querySelectorAll('.view-pane').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('view-' + v).classList.add('active');
+  document.querySelectorAll('.vtbtn').forEach(function(b){b.classList.remove('on')});
+  btn.classList.add('on');
+}
+
+/* ── Filter chips ── */
+function toggleChip(el) {
+  el.classList.toggle('off');
+  applyFilters();
+}
+function applyFilters() {
+  var active = [];
+  document.querySelectorAll('.chip:not(.off)').forEach(function(c){active.push(c.dataset.sev)});
+  /* Filter individual cards */
+  document.querySelectorAll('.card').forEach(function(card){
+    card.style.display = active.includes(card.dataset.sev) ? '' : 'none';
+  });
+  /* Filter port-groups — show group if severity matches */
+  document.querySelectorAll('.port-group').forEach(function(pg){
+    pg.style.display = active.includes(pg.dataset.sev) ? '' : 'none';
+  });
+  document.querySelectorAll('.sev-group').forEach(function(g){
+    g.style.display = active.includes(g.dataset.sev) ? '' : 'none';
+  });
+}
+
+/* ── Collapse / expand ── */
+function toggleHost(block) { block.classList.toggle('collapsed'); }
+function toggleSevGroup(group) { group.classList.toggle('collapsed'); }
+function toggleCard(card) { card.classList.toggle('open'); }
+function toggleGroup(pg) { pg.classList.toggle('pg-open'); }
+
+/* ── Fix / remediate ── */
+function fixCard(cb) {
+  var card = cb.closest('.card');
+  var fid = card.dataset.fid;
+  var checked = cb.checked;
+  document.querySelectorAll('.card[data-fid="' + fid + '"]').forEach(function(c) {
+    c.classList.toggle('remediated', checked);
+    var box = c.querySelector('.card-fix');
+    if (box) box.checked = checked;
+  });
+  /* Sync parent group checkbox */
+  _syncGroupCheckbox(card);
+  updateProgress();
+}
+
+function fixGroup(cb) {
+  var pg = cb.closest('.port-group');
+  if (!pg) return;
+  var checked = cb.checked;
+  pg.querySelectorAll('.card').forEach(function(c) {
+    c.classList.toggle('remediated', checked);
+    var box = c.querySelector('.card-fix');
+    if (box) box.checked = checked;
+    /* Also sync across views by fid */
+    var fid = c.dataset.fid;
+    document.querySelectorAll('.card[data-fid="' + fid + '"]').forEach(function(dup) {
+      dup.classList.toggle('remediated', checked);
+      var dupBox = dup.querySelector('.card-fix');
+      if (dupBox) dupBox.checked = checked;
+      /* Sync group in other view too */
+      _syncGroupCheckbox(dup);
+    });
+  });
+  pg.classList.toggle('pg-remediated', checked);
+  updateProgress();
+}
+
+function _syncGroupCheckbox(card) {
+  var pg = card.closest('.port-group');
+  if (!pg) return;
+  var cards = pg.querySelectorAll('.card');
+  var allFixed = true;
+  for (var i = 0; i < cards.length; i++) {
+    if (!cards[i].classList.contains('remediated')) { allFixed = false; break; }
+  }
+  pg.classList.toggle('pg-remediated', allFixed);
+  var pgCb = pg.querySelector('.pg-fix');
+  if (pgCb) pgCb.checked = allFixed;
+}
+function updateProgress() {
+  var allFids = new Set();
+  var fixedFids = new Set();
+  document.querySelectorAll('.card').forEach(function(c) {
+    allFids.add(c.dataset.fid);
+    if (c.classList.contains('remediated')) fixedFids.add(c.dataset.fid);
+  });
+  var total = allFids.size;
+  var fixed = fixedFids.size;
+  var pct = total ? Math.round(fixed / total * 100) : 0;
+  var bar = document.getElementById('prog-bar');
+  var txt = document.getElementById('prog-text');
+  if (bar) bar.style.width = pct + '%';
+  if (txt) txt.textContent = fixed + ' / ' + total + ' (' + pct + '%)';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Export PDF Modal — pre-computed on page load for speed
+   ══════════════════════════════════════════════════════════════════════ */
+var _emState = {sev: new Set(), ip: new Set(), port: new Set(), svc: new Set(), fid: new Set()};
+var _emCache = null; /* {sevs, ips, ports, svcs, fids: [{fid,sev,name}]} */
+
+var _sevLabels = {c:'Critical', h:'High', m:'Medium', l:'Low'};
+var _sevColors = {c:'var(--c)', h:'var(--h)', m:'var(--m)', l:'var(--l)'};
+
+/* Pre-compute unique values once at page load */
+function _precomputeCardValues() {
+  var sevs = new Set(), ips = new Set(), ports = new Set(), svcs = new Set();
+  var fids = [], seenFid = new Set();
+  var cards = document.querySelectorAll('#view-host .card');
+  for (var i = 0; i < cards.length; i++) {
+    var c = cards[i];
+    sevs.add(c.dataset.sev);
+    ips.add(c.dataset.ip);
+    if (c.dataset.port) ports.add(c.dataset.port);
+    if (c.dataset.svc) svcs.add(c.dataset.svc);
+    if (!seenFid.has(c.dataset.fid)) {
+      seenFid.add(c.dataset.fid);
+      var nameEl = c.querySelector('.algo-name');
+      fids.push({fid: c.dataset.fid, sev: c.dataset.sev, name: nameEl ? nameEl.textContent.trim() : ''});
+    }
+  }
+  /* Sort CPT IDs numerically: CPT-001, CPT-002, ... */
+  fids.sort(function(a, b) {
+    var na = parseInt(a.fid.replace(/[^0-9]/g, '')) || 0;
+    var nb = parseInt(b.fid.replace(/[^0-9]/g, '')) || 0;
+    return na - nb;
+  });
+  /* Include every severity present in the findings (Informational included). */
+  var sevArr = Array.from(sevs);
+  _emCache = {
+    sevs: sevArr,
+    ips: Array.from(ips).sort(),
+    ports: Array.from(ports).sort(function(a,b){return parseInt(a)-parseInt(b)}),
+    svcs: Array.from(svcs).sort(),
+    fids: fids
+  };
+}
+
+/* Build the modal grids once, then just show/hide */
+var _modalBuilt = false;
+
+function _buildModalOnce() {
+  if (_modalBuilt) return;
+  _modalBuilt = true;
+  if (!_emCache) _precomputeCardValues();
+  var c = _emCache;
+
+  _buildGrid('em-sev-grid', c.sevs, 'sev', function(v){return _sevLabels[v]||v});
+  _buildGrid('em-ip-grid', c.ips, 'ip');
+  _buildGrid('em-port-grid', c.ports, 'port');
+  _buildGrid('em-svc-grid', c.svcs, 'svc');
+  _buildCptList(c.fids);
+}
+
+function _buildGrid(containerId, items, stateKey, labelFn) {
+  var grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  items.forEach(function(val) {
+    var lbl = labelFn ? labelFn(val) : val;
+    var el = document.createElement('label');
+    el.className = 'em-check selected';
+    el.innerHTML = '<input type="checkbox" checked>' + lbl;
+    el.dataset.val = val;
+    el.querySelector('input').addEventListener('change', function() {
+      if (this.checked) { _emState[stateKey].add(val); el.classList.add('selected'); }
+      else { _emState[stateKey].delete(val); el.classList.remove('selected'); }
+      _updateCounter();
+    });
+    _emState[stateKey].add(val);
+    grid.appendChild(el);
+  });
+}
+
+function _buildCptList(fids) {
+  var list = document.getElementById('em-cpt-list');
+  list.innerHTML = '';
+  _emState.fid = new Set();
+  fids.forEach(function(item) {
+    var lbl = document.createElement('label');
+    var color = _sevColors[item.sev] || 'var(--muted)';
+    lbl.innerHTML = '<input type="checkbox" checked data-fid="' + item.fid + '">' +
+      '<span class="em-cpt-sev" style="background:' + color + '"></span>' +
+      '<span>' + item.fid + '</span>' +
+      '<span style="color:var(--muted);font-size:.68rem;margin-left:4px">' + item.name + '</span>';
+    lbl.dataset.fid = item.fid;
+    lbl.dataset.search = (item.fid + ' ' + item.name).toLowerCase();
+    lbl.querySelector('input').addEventListener('change', function() {
+      if (this.checked) _emState.fid.add(item.fid);
+      else _emState.fid.delete(item.fid);
+      _updateCounter();
+    });
+    _emState.fid.add(item.fid);
+    list.appendChild(lbl);
+  });
+}
+
+function emFilterCptList() {
+  var q = document.getElementById('em-cpt-search').value.toLowerCase().trim();
+  var labels = document.querySelectorAll('#em-cpt-list label');
+  for (var i = 0; i < labels.length; i++) {
+    labels[i].classList.toggle('hidden', q && labels[i].dataset.search.indexOf(q) === -1);
+  }
+}
+
+function openExportModal() {
+  _buildModalOnce();
+  /* Reset all to selected */
+  _resetAllSelections();
+  document.getElementById('em-cpt-search').value = '';
+  emFilterCptList();
+  _updateCounter();
+  document.getElementById('export-modal').classList.add('open');
+}
+
+function _resetAllSelections() {
+  ['sev','ip','port','svc'].forEach(function(key) {
+    var gridId = 'em-' + key + '-grid';
+    document.querySelectorAll('#' + gridId + ' .em-check').forEach(function(el) {
+      el.querySelector('input').checked = true;
+      el.classList.add('selected');
+      _emState[key].add(el.dataset.val);
+    });
+  });
+  /* Reset all CPT checkboxes */
+  _emState.fid = new Set();
+  document.querySelectorAll('#em-cpt-list input[type=checkbox]').forEach(function(cb) {
+    cb.checked = true;
+    _emState.fid.add(cb.dataset.fid);
+  });
+}
+
+function closeExportModal() {
+  document.getElementById('export-modal').classList.remove('open');
+}
+
+function emToggleAll(stateKey, on) {
+  if (stateKey === 'fid') {
+    /* Only toggle visible (non-hidden) CPT items */
+    document.querySelectorAll('#em-cpt-list label:not(.hidden)').forEach(function(lbl) {
+      var cb = lbl.querySelector('input');
+      cb.checked = on;
+      if (on) _emState.fid.add(cb.dataset.fid);
+      else _emState.fid.delete(cb.dataset.fid);
+    });
+    _updateCounter();
+    return;
+  }
+  var gridId = 'em-' + stateKey + '-grid';
+  document.querySelectorAll('#' + gridId + ' .em-check').forEach(function(el) {
+    var cb = el.querySelector('input');
+    cb.checked = on;
+    if (on) { _emState[stateKey].add(el.dataset.val); el.classList.add('selected'); }
+    else { _emState[stateKey].delete(el.dataset.val); el.classList.remove('selected'); }
+  });
+  _updateCounter();
+}
+
+function _matchesFilters(card) {
+  if (!_emState.sev.has(card.dataset.sev)) return false;
+  if (!_emState.ip.has(card.dataset.ip)) return false;
+  if (card.dataset.port && !_emState.port.has(card.dataset.port)) return false;
+  if (card.dataset.svc && !_emState.svc.has(card.dataset.svc)) return false;
+  if (!_emState.fid.has(card.dataset.fid)) return false;
+  return true;
+}
+
+function _updateCounter() {
+  var matched = new Set();
+  var cards = document.querySelectorAll('#view-host .card');
+  for (var i = 0; i < cards.length; i++) {
+    if (_matchesFilters(cards[i])) matched.add(cards[i].dataset.fid);
+  }
+  var total = _emCache ? _emCache.fids.length : 0;
+  document.getElementById('em-counter').innerHTML = '<strong>' + matched.size + '</strong> / ' + total + ' findings will be exported';
+  document.getElementById('em-export-btn').textContent = 'Export PDF (' + matched.size + ')';
+}
+
+function exportPdf() {
+  /* Determine which finding IDs match the filters */
+  var exportFids = new Set();
+  document.querySelectorAll('#view-host .card').forEach(function(c) {
+    if (_matchesFilters(c)) exportFids.add(c.dataset.fid);
+  });
+
+  /* Hide non-matching cards across both views */
+  var hidden = [];
+  document.querySelectorAll('.card').forEach(function(c) {
+    if (!exportFids.has(c.dataset.fid)) {
+      c.dataset.prevDisplay = c.style.display;
+      c.style.display = 'none';
+      hidden.push(c);
+    }
+  });
+
+  /* Hide empty port-groups (all cards inside hidden) */
+  var hiddenGroups = [];
+  document.querySelectorAll('.port-group').forEach(function(pg) {
+    var visible = pg.querySelectorAll('.card:not([style*="display: none"])');
+    if (visible.length === 0) {
+      pg.dataset.prevDisplay = pg.style.display;
+      pg.style.display = 'none';
+      hiddenGroups.push(pg);
+    }
+  });
+
+  /* Hide empty host-blocks (all cards/groups hidden) */
+  var hiddenBlocks = [];
+  document.querySelectorAll('.host-block').forEach(function(hb) {
+    var visCards = hb.querySelectorAll('.card:not([style*="display: none"])');
+    if (visCards.length === 0) {
+      hb.dataset.prevDisplay = hb.style.display;
+      hb.style.display = 'none';
+      hiddenBlocks.push(hb);
+    }
+  });
+
+  /* Make sure By Host view is active for print */
+  var activePane = document.querySelector('.view-pane.active');
+  var hostPane = document.getElementById('view-host');
+  var sevPane = document.getElementById('view-sev');
+  hostPane.classList.add('active');
+  sevPane.classList.remove('active');
+
+  closeExportModal();
+
+  /* Set document title to report name (removes file path from PDF header) */
+  var origTitle = document.title;
+  document.title = 'Quwarian Cryptographic Assessment';
+
+  setTimeout(function() {
+    window.print();
+
+    /* Restore everything */
+    document.title = origTitle;
+    hidden.forEach(function(c) {
+      c.style.display = c.dataset.prevDisplay || '';
+      delete c.dataset.prevDisplay;
+    });
+    hiddenGroups.forEach(function(pg) {
+      pg.style.display = pg.dataset.prevDisplay || '';
+      delete pg.dataset.prevDisplay;
+    });
+    hiddenBlocks.forEach(function(hb) {
+      hb.style.display = hb.dataset.prevDisplay || '';
+      delete hb.dataset.prevDisplay;
+    });
+    document.querySelectorAll('.view-pane').forEach(function(p){p.classList.remove('active')});
+    if (activePane) activePane.classList.add('active');
+    else hostPane.classList.add('active');
+  }, 300);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Card Grouping — groups cards sharing (ip, port, severity) into
+   collapsible port-group rows.  Runs once on DOMContentLoaded.
+   ════════════════════════════════════════════════════════════════════════ */
+function _groupCardsInContainer(container, showHostTag) {
+  var cards = Array.prototype.slice.call(container.querySelectorAll(':scope > .card'));
+  if (cards.length === 0) return;
+
+  /* Build groups: key = ip|port|sev */
+  var groupMap = {};   /* key → [card, …] */
+  var groupOrder = []; /* keys in first-seen order */
+  cards.forEach(function(c) {
+    var key = c.dataset.ip + '|' + c.dataset.port + '|' + c.dataset.sev;
+    if (!groupMap[key]) { groupMap[key] = []; groupOrder.push(key); }
+    groupMap[key].push(c);
+  });
+
+  var sevColors = {c:'var(--c)', h:'var(--h)', m:'var(--m)', l:'var(--l)'};
+  var sevLabels = {c:'Critical', h:'High', m:'Medium', l:'Low', i:'Info'};
+
+  groupOrder.forEach(function(key) {
+    var grp = groupMap[key];
+    if (grp.length < 2) return; /* single card — leave as is */
+
+    var first = grp[0];
+    var sev = first.dataset.sev;
+    var port = first.dataset.port;
+    var svc = first.dataset.svc;
+    var ip = first.dataset.ip;
+
+    /* Build CPT-ID range string, e.g. "CPT-002 … CPT-004" */
+    var cptIds = [];
+    grp.forEach(function(c) {
+      var idEl = c.querySelector('.cpt-id');
+      if (idEl) cptIds.push(idEl.textContent.trim());
+    });
+    var cptLabel = '';
+    if (cptIds.length === 2) {
+      cptLabel = cptIds[0] + ', ' + cptIds[1];
+    } else if (cptIds.length > 2) {
+      cptLabel = cptIds[0] + ' … ' + cptIds[cptIds.length - 1];
+    } else if (cptIds.length === 1) {
+      cptLabel = cptIds[0];
+    }
+
+    /* Build algo chip HTML */
+    var chipsHtml = '';
+    grp.forEach(function(c) {
+      var name = c.querySelector('.algo-name');
+      chipsHtml += '<span class="pg-algo-chip">' + (name ? name.textContent.trim() : '') + '</span>';
+    });
+
+    /* Build service tags from the first card (port/service) */
+    var tagsHtml = '';
+    var tags = first.querySelectorAll('.card-tags .tag:not(.cert-warn-tag)');
+    tags.forEach(function(t) { tagsHtml += '<span class="tag">' + t.textContent.trim() + '</span>'; });
+
+    /* Cert warning tags — collect unique ones across group */
+    var certTags = {};
+    grp.forEach(function(c) {
+      c.querySelectorAll('.card-tags .cert-warn-tag').forEach(function(t) {
+        certTags[t.textContent.trim()] = true;
+      });
+    });
+    Object.keys(certTags).forEach(function(txt) {
+      tagsHtml += '<span class="tag cert-warn-tag">' + txt + '</span>';
+    });
+
+    /* Host tag for severity view */
+    var hostTagHtml = '';
+    if (showHostTag) {
+      hostTagHtml = '<span class="host-tag">' + ip + '</span>';
+    }
+
+    /* Create port-group wrapper */
+    var pg = document.createElement('div');
+    pg.className = 'port-group';
+    pg.dataset.sev = sev;
+    pg.dataset.port = port;
+    pg.dataset.svc = svc;
+    pg.dataset.ip = ip;
+
+    pg.innerHTML =
+      '<div class="pg-hdr" onclick="toggleGroup(this.parentElement)">' +
+        '<input type="checkbox" class="pg-fix" onclick="event.stopPropagation();fixGroup(this)" title="Mark group as remediated">' +
+        '<span class="cpt-id">' + cptLabel + '</span>' +
+        '<span class="sev-pip sp-' + sev + '"></span>' +
+        '<span class="algo-name"><span class="pg-algo-chips">' + chipsHtml + '</span></span>' +
+        '<span class="card-tags">' + tagsHtml + '</span>' +
+        hostTagHtml +
+        '<span class="sev-pill sp-pill-' + sev + '">' + (sevLabels[sev] || sev) + '</span>' +
+        '<span class="pg-fixed-badge">FIXED</span>' +
+        '<span class="pg-arrow">&#x25B6;</span>' +
+      '</div>' +
+      '<div class="pg-body"></div>';
+
+    /* Insert the port-group before the first card of the group */
+    first.parentElement.insertBefore(pg, first);
+
+    /* Move all grouped cards into pg-body */
+    var body = pg.querySelector('.pg-body');
+    grp.forEach(function(c) {
+      body.appendChild(c);
+    });
+  });
+}
+
+function groupCards() {
+  /* By Host view: group within each host-block */
+  document.querySelectorAll('#view-host .host-block').forEach(function(hb) {
+    _groupCardsInContainer(hb, false);
+  });
+  /* By Severity view: group within each sev-cards-wrap */
+  document.querySelectorAll('#view-sev .sev-cards-wrap').forEach(function(wrap) {
+    _groupCardsInContainer(wrap, true);
+  });
+}
+
+/* Pre-compute card values right after page loads */
+document.addEventListener('DOMContentLoaded', function() {
+  groupCards();
+  _precomputeCardValues();
+});
+</script>
+</body>
+</html>

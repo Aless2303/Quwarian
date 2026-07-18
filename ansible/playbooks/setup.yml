@@ -1,0 +1,170 @@
+---
+# ══════════════════════════════════════════════════════════════
+# PLAYBOOK: setup.yml
+# Full deployment from scratch — installs everything, starts services.
+#
+# Usage:
+#   ansible-playbook -i ansible/inventory.yml ansible/playbooks/setup.yml
+# ══════════════════════════════════════════════════════════════
+
+# ── Phase 1: Master infrastructure ───────────────────────────
+- name: "Phase 1 — Master: install services (PostgreSQL, RabbitMQ, Redis)"
+  hosts: master
+  gather_facts: true
+  roles:
+    - role: master
+
+# ── Phase 2: Worker-specific system packages ─────────────────
+- name: "Phase 2 — Workers: install system packages"
+  hosts: workers
+  gather_facts: true
+  roles:
+    - role: worker
+
+# ── Phase 2.5: Ensure swap on ALL nodes ──────────────────────
+# None of the nodes had swap, so any memory spike during a scan caused an
+# instant hard OOM kill (which orphaned nmap/ssh-keyscan children). A modest
+# swapfile turns a spike into a graceful slowdown instead of a kill.
+- name: "Phase 2.5 — All nodes: ensure a swapfile exists"
+  hosts: all
+  gather_facts: true
+  vars:
+    swapfile_path: /swapfile
+    swapfile_size_mb: "{{ [ (ansible_memtotal_mb | default(2048) | int), 2048 ] | min }}"
+  tasks:
+    - name: Check whether swap is already active
+      ansible.builtin.command: swapon --show=NAME --noheadings
+      register: swap_active
+      changed_when: false
+
+    - name: Create swapfile
+      ansible.builtin.command: "fallocate -l {{ swapfile_size_mb }}M {{ swapfile_path }}"
+      args:
+        creates: "{{ swapfile_path }}"
+      become: true
+      when: swap_active.stdout | trim == ""
+
+    - name: Secure swapfile permissions
+      ansible.builtin.file:
+        path: "{{ swapfile_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+      become: true
+      when: swap_active.stdout | trim == ""
+
+    - name: Format swapfile
+      ansible.builtin.command: "mkswap {{ swapfile_path }}"
+      become: true
+      when: swap_active.stdout | trim == ""
+
+    - name: Enable swapfile now
+      ansible.builtin.command: "swapon {{ swapfile_path }}"
+      become: true
+      when: swap_active.stdout | trim == ""
+
+    - name: Persist swapfile in fstab
+      ansible.posix.mount:
+        path: none
+        src: "{{ swapfile_path }}"
+        fstype: swap
+        opts: sw
+        state: present
+      become: true
+
+# ── Phase 3: Deploy code + venv on ALL nodes ─────────────────
+- name: "Phase 3 — All nodes: deploy code + Python venv"
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: common
+
+# ── Phase 4: Initialize DB schema (master, requires code) ────
+- name: "Phase 4 — Master: initialize database schema"
+  hosts: master
+  gather_facts: false
+  tasks:
+    - name: Initialize Quwarian database schema
+      ansible.builtin.command:
+        cmd: >-
+          {{ venv_python }} -c
+          "from discovery_module.db import database_from_env_configured;
+          db = database_from_env_configured(dsn_override='postgresql://{{ db_user }}:{{ db_pass }}@localhost/{{ db_name }}', auto_setup=True);
+          db.close() if db else None;
+          print('Schema OK')"
+      environment:
+        PYTHONPATH: "{{ project_dir }}"
+      args:
+        chdir: "{{ project_dir }}"
+      changed_when: false
+
+# ── Phase 5: Routes (all nodes) ──────────────────────────────
+- name: "Phase 5 — All nodes: configure cross-subnet routes"
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: routes
+
+# ── Phase 6: Create log directories ──────────────────────────
+- name: "Phase 6 — All nodes: prepare log directory"
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Create logs directory
+      ansible.builtin.file:
+        path: "{{ project_dir }}/logs"
+        state: directory
+        owner: "{{ ansible_user }}"
+        mode: "0755"
+
+# ── Phase 7: Start Celery on ALL nodes ───────────────────────
+- name: "Phase 7 — All nodes: start Celery workers as systemd services"
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: celery
+
+# ── Phase 8: Final verification ──────────────────────────────
+- name: "Phase 8 — Verify deployment"
+  hosts: master
+  gather_facts: false
+  tasks:
+    - name: Wait for Celery workers to register
+      ansible.builtin.command:
+        cmd: >-
+          {{ venv_python }} -c
+          "from celery_app import app;
+          i = app.control.inspect(timeout=10);
+          pings = i.ping() or {};
+          print(f'{len(pings)} worker(s) online: {list(pings.keys())}');
+          assert len(pings) >= 1, 'No workers found!'"
+      environment:
+        PYTHONPATH: "{{ project_dir }}"
+        CELERY_BROKER_URL: "{{ celery_broker_url }}"
+        CELERY_RESULT_BACKEND: "{{ celery_result_backend }}"
+      args:
+        chdir: "{{ project_dir }}"
+      retries: 5
+      delay: 10
+      register: celery_check
+      until: celery_check.rc == 0
+      changed_when: false
+
+    - name: Display deployment summary
+      ansible.builtin.debug:
+        msg: |
+          ══════════════════════════════════════════════════
+           ✅ QUWARIAN DEPLOYMENT COMPLETE
+          ══════════════════════════════════════════════════
+           Master:     {{ master_internal_ip }}
+           PostgreSQL: {{ master_internal_ip }}:5432
+           RabbitMQ:   {{ master_internal_ip }}:5672
+           Redis:      {{ master_internal_ip }}:6379
+           Workers:    {{ celery_check.stdout | default('check output') }}
+
+           To use:
+             ssh {{ ansible_user }}@{{ ansible_host }}
+             cd {{ project_dir }}
+             source .env && source .venv/bin/activate
+             python quwarian.py
+          ══════════════════════════════════════════════════

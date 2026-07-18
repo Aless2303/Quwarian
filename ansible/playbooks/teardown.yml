@@ -1,0 +1,176 @@
+---
+# ══════════════════════════════════════════════════════════════
+# PLAYBOOK: teardown.yml
+# Stops Celery services and optionally cleans up EVERYTHING.
+#
+# By default only stops services + kills leaked scan processes.
+# To fully remove everything (factory reset of the whole stack):
+#   ansible-playbook -i inventory.yml playbooks/teardown.yml -e full_clean=true
+#
+# A full_clean returns every node to a virgin state so that a subsequent
+# `setup.yml` rebuilds from scratch with no stale leftovers:
+#   - all Celery workers stopped, units + env files removed
+#   - all leaked scan children (nmap / ssh-keyscan / masscan) killed
+#   - celery pidfiles/logs cleared
+#   - project dir + venv + .env removed   (full_clean)
+#   - PostgreSQL DB + user dropped         (full_clean)
+#   - RabbitMQ reset to virgin (queues, exchanges, users wiped) (full_clean)
+#   - Redis flushed                        (full_clean)
+# ══════════════════════════════════════════════════════════════
+
+# ── Phase 1: Stop workers + kill processes + clear per-node state ──
+- name: "Teardown – stop Celery and clean every node"
+  hosts: all
+  gather_facts: false
+  tags: [services]
+  tasks:
+    - name: Stop celery-worker service
+      ansible.builtin.systemd:
+        name: celery-worker
+        state: stopped
+        enabled: false
+      become: true
+      ignore_errors: true
+
+    - name: Kill scan orchestrators AND their leaked child processes
+      # The orchestrator spawns nmap / ssh-keyscan / masscan as children. When a
+      # scan is stopped, times out, or is OOM-killed, those children are
+      # reparented to init (PPID=1) and keep running forever — pinning a CPU core
+      # and spamming the network across the IPsec VPNs. Killing only
+      # run_full_scan.py (as before) left them behind, so they survived every
+      # teardown/full_clean. Kill the whole family explicitly and idempotently.
+      ansible.builtin.shell: |
+        pkill -9 -f run_full_scan.py || true
+        pkill -9 -f run_host_inspection.py || true
+        pkill -9 -x nmap || true
+        pkill -9 -x ssh-keyscan || true
+        pkill -9 -x masscan || true
+      become: true
+      ignore_errors: true
+
+    - name: Remove stale Celery pidfiles (so `celery multi` restarts cleanly)
+      ansible.builtin.shell: rm -f {{ project_dir }}/celery-*.pid
+      become: true
+      ignore_errors: true
+
+    - name: Remove systemd unit + environment file
+      # NOTE: the env file lives at /etc/default/celery-worker (see the celery
+      # role). The previous path /etc/celery-worker.env was wrong, so the real
+      # env file was never removed by a clean.
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/celery-worker.service
+        - /etc/default/celery-worker
+      become: true
+      tags: [cleanup]
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+      become: true
+      tags: [cleanup]
+
+# ── Phase 2: Remove project files (full_clean only) ──────────────
+- name: "Teardown – clean project files (full_clean only)"
+  hosts: all
+  gather_facts: false
+  tags: [cleanup]
+  tasks:
+    - name: Remove virtualenv
+      ansible.builtin.file:
+        path: "{{ venv_dir }}"
+        state: absent
+      when: full_clean | default(false) | bool
+
+    - name: Remove .env file
+      ansible.builtin.file:
+        path: "{{ project_dir }}/.env"
+        state: absent
+      when: full_clean | default(false) | bool
+
+    - name: Remove project directory (DESTRUCTIVE)
+      ansible.builtin.file:
+        path: "{{ project_dir }}"
+        state: absent
+      when: full_clean | default(false) | bool
+
+# ── Phase 3: Wipe master data stores (full_clean only) ───────────
+- name: "Teardown – wipe master services (full_clean only)"
+  hosts: master
+  gather_facts: false
+  tags: [database, rabbitmq, redis]
+  tasks:
+    # PostgreSQL — terminate any lingering connections first, else the drop
+    # fails with "database is being accessed by other users".
+    - name: Terminate active connections to the database
+      community.postgresql.postgresql_query:
+        db: postgres
+        query: >-
+          SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+          WHERE datname = '{{ db_name }}' AND pid <> pg_backend_pid();
+      become: true
+      become_user: postgres
+      ignore_errors: true
+      when: full_clean | default(false) | bool
+      tags: [database]
+
+    - name: Drop PostgreSQL database
+      community.postgresql.postgresql_db:
+        name: "{{ db_name }}"
+        state: absent
+      become: true
+      become_user: postgres
+      when: full_clean | default(false) | bool
+      tags: [database]
+
+    - name: Drop PostgreSQL user
+      community.postgresql.postgresql_user:
+        name: "{{ db_user }}"
+        state: absent
+      become: true
+      become_user: postgres
+      when: full_clean | default(false) | bool
+      tags: [database]
+
+    # RabbitMQ — a factory reset wipes ALL queues, exchanges, bindings, users
+    # and vhosts (stale `scan`/`global` task messages included), returning the
+    # broker to a virgin state. setup.yml then recreates the quwarian user.
+    - name: Reset RabbitMQ broker to virgin state
+      ansible.builtin.shell: |
+        rabbitmqctl stop_app
+        rabbitmqctl reset
+        rabbitmqctl start_app
+      become: true
+      ignore_errors: true
+      when: full_clean | default(false) | bool
+      tags: [rabbitmq]
+
+    # Redis — flush the Celery result backend (db 0) so old task results do not
+    # accumulate unbounded across runs.
+    - name: Flush Redis result backend
+      ansible.builtin.command: redis-cli flushall
+      become: true
+      ignore_errors: true
+      when: full_clean | default(false) | bool
+      tags: [redis]
+
+# ── Summary ──────────────────────────────────────────────────────
+- name: "Teardown summary"
+  hosts: localhost
+  gather_facts: false
+  connection: local
+  tasks:
+    - name: Summary
+      ansible.builtin.debug:
+        msg: >-
+          Teardown complete.
+          {% if full_clean | default(false) | bool %}
+          FULL CLEAN: workers stopped, leaked processes killed, project dirs,
+          venvs, units/env files removed; PostgreSQL DB+user dropped; RabbitMQ
+          reset to virgin; Redis flushed. Ready for a fresh setup.yml.
+          {% else %}
+          Services stopped and leaked scan processes killed. Run with
+          -e full_clean=true to wipe everything (DB, RabbitMQ, Redis, code).
+          {% endif %}

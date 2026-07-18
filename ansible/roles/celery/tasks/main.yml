@@ -1,0 +1,41 @@
+---
+# ══════════════════════════════════════════════════════════════
+# ROLE: celery
+# Creates systemd services for Celery workers on all nodes.
+#
+# Master listens on queues: scan,global
+# Workers listen on queue:  scan
+# ══════════════════════════════════════════════════════════════
+
+- name: Set Celery queues based on host group
+  ansible.builtin.set_fact:
+    celery_queues: "{{ ('master' in group_names) | ternary('scan,global', 'scan') }}"
+    celery_node_hostname: "{{ celery_hostname | default('master') }}"
+
+- name: Deploy Celery systemd service file
+  ansible.builtin.template:
+    src: celery.service.j2
+    dest: /etc/systemd/system/celery-worker.service
+    mode: "0644"
+  become: true
+  notify: Restart Celery
+
+- name: Deploy Celery environment file
+  ansible.builtin.template:
+    src: celery-env.j2
+    dest: /etc/default/celery-worker
+    mode: "0600"
+  become: true
+  notify: Restart Celery
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+
+- name: Enable and start Celery worker service
+  ansible.builtin.systemd:
+    name: celery-worker
+    state: started
+    enabled: true
+  become: true

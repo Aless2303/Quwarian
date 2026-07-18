@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — Previous Scans{% endblock %}
+
+{% block body %}
+<div class="min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="border-b border-quw-border bg-quw-darker/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="/static/quwarian.png" alt="Quwarian" class="w-8 h-8">
+                <span class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                    QUWARIAN
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="text-gray-400 hover:text-white text-sm transition-colors">Dashboard</a>
+                <a href="/scans/new" class="text-gray-400 hover:text-white text-sm transition-colors">New Scan</a>
+                <a href="/scans/active" class="text-gray-400 hover:text-white text-sm transition-colors">Active Scans</a>
+                <a href="/scans/previous" class="text-cyan-400 text-sm font-medium">Previous Scans</a>
+                <a href="/kb" class="text-gray-400 hover:text-white text-sm transition-colors">Knowledge Base</a>
+                <a href="/setup/reset"
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-700 text-gray-400
+                          hover:border-red-500/50 hover:text-red-400 hover:bg-red-500/5 text-sm transition-all"
+                   title="Change deployment mode / reset session">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 9l3-3-3-3m5 0l3 3-3 3M5 20h14"/>
+                    </svg>
+                    Change Mode
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 py-10">
+
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-white mb-2">Previous Scans</h1>
+                <p class="text-gray-500">Browse completed scans, view findings, and generate reports</p>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <form method="get" action="/scans/previous" class="mb-8">
+            <div class="flex gap-3">
+                <input type="text" name="q" value="{{ search }}"
+                       placeholder="Search by target IP, date, or scan ID..."
+                       class="flex-1 bg-quw-card border border-quw-border rounded-lg px-4 py-3 text-white
+                              placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                              transition-colors font-mono text-sm">
+                <button type="submit"
+                        class="px-6 py-3 bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-400 rounded-lg border border-cyan-500/30 transition-colors">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        {% if error %}
+        <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400 text-sm mb-6">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        {% if scans %}
+        <!-- Scans Table -->
+        <div class="bg-quw-card border border-quw-border rounded-xl overflow-hidden">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-quw-border bg-quw-darker">
+                        <th class="text-left px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">Scan Name</th>
+                        <th class="text-left px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="text-left px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">Targets</th>
+                        <th class="text-center px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="text-right px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">TCP</th>
+                        <th class="text-right px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">UDP</th>
+                        <th class="text-left px-6 py-4 text-sm font-medium text-gray-500 uppercase tracking-wider">KB</th>
+                        <th class="px-6 py-4"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-quw-border">
+                    {% for scan in scans[:25] %}
+                    <tr class="hover:bg-quw-darker/50 transition-colors cursor-pointer"
+                        onclick="window.location='/scans/{{ scan.id }}'">
+                        <td class="px-6 py-4 text-sm text-cyan-400">
+                            {% if scan.scope_note and scan.scope_note != 'unified-full-scan' %}
+                            <span class="font-medium text-white">{{ scan.scope_note | truncate(30) }}</span>
+                            <br><span class="font-mono text-xs text-gray-600">{{ scan.id | string | truncate(8, end='') }}</span>
+                            {% else %}
+                            <span class="font-mono">{{ scan.id | string | truncate(8, end='') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-400">
+                            {{ scan.created_at | string | truncate(19, end='') }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-white max-w-xs truncate">
+                            {{ scan.target_input | default('—') | truncate(40) }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if scan.status == 'completed' %}
+                            <span class="px-2.5 py-0.5 text-xs font-medium bg-green-500/10 text-green-400 rounded-full">completed</span>
+                            {% elif scan.status == 'running' %}
+                            <span class="px-2.5 py-0.5 text-xs font-medium bg-yellow-500/10 text-yellow-400 rounded-full">running</span>
+                            {% elif scan.status == 'failed' %}
+                            <span class="px-2.5 py-0.5 text-xs font-medium bg-red-500/10 text-red-400 rounded-full">failed</span>
+                            {% else %}
+                            <span class="px-2.5 py-0.5 text-xs font-medium bg-gray-500/10 text-gray-400 rounded-full">{{ scan.status or 'unknown' }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-right font-mono text-gray-400">
+                            {{ scan.tcp_open_count or '—' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-right font-mono text-gray-400">
+                            {{ scan.udp_open_count or '—' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-cyan-400/60 font-mono text-xs">
+                            {{ scan.kb_filename | default('—') | replace('knowledge_base_', 'kb_') | replace('.json', '') }}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <svg class="w-4 h-4 text-gray-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if scans | length > 25 %}
+        <p class="text-gray-600 text-sm mt-4 text-center">Showing first 25 of {{ scans | length }} scans</p>
+        {% endif %}
+
+        {% else %}
+        <div class="bg-quw-card border border-quw-border rounded-xl p-16 text-center">
+            <div class="w-16 h-16 rounded-full bg-gray-700/50 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <p class="text-gray-500 text-lg mb-2">
+                {% if search %}No scans match "{{ search }}"{% else %}No scans found{% endif %}
+            </p>
+            <p class="text-gray-600 text-sm mb-6">
+                {% if search %}Try a different search term{% else %}Run a scan to see results here{% endif %}
+            </p>
+            {% if not search %}
+            <a href="/scans/new" class="px-6 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors inline-block">
+                Start New Scan
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

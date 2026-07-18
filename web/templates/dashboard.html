@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — Dashboard{% endblock %}
+
+{% block body %}
+<div class="min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="border-b border-quw-border bg-quw-darker/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="/static/quwarian.png" alt="Quwarian" class="w-8 h-8">
+                <span class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                    QUWARIAN
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="text-cyan-400 text-sm font-medium">Dashboard</a>
+                <a href="/scans/new" class="text-gray-400 hover:text-white text-sm transition-colors">New Scan</a>
+                <a href="/scans/active" class="text-gray-400 hover:text-white text-sm transition-colors">Active Scans</a>
+                <a href="/scans/previous" class="text-gray-400 hover:text-white text-sm transition-colors">Previous Scans</a>
+                <a href="/kb" class="text-gray-400 hover:text-white text-sm transition-colors">Knowledge Base</a>
+                <a href="/setup/reset"
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-700 text-gray-400
+                          hover:border-red-500/50 hover:text-red-400 hover:bg-red-500/5 text-sm transition-all"
+                   title="Change deployment mode / reset session">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 9l3-3-3-3m5 0l3 3-3 3M5 20h14"/>
+                    </svg>
+                    Change Mode
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 py-10">
+
+        <!-- DB Connection Error Banner -->
+        {% if db_error %}
+        <div class="mb-8 bg-red-500/10 border border-red-500/30 rounded-xl p-5 flex items-start gap-4">
+            <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-red-400 font-medium mb-1">Remote database unavailable</p>
+                <p class="text-gray-400 text-sm">{{ db_error }}</p>
+                <p class="text-gray-500 text-xs mt-1">Run Initial Setup if the cluster was reset, or switch to Local mode.</p>
+            </div>
+            <a href="/setup/reset"
+               class="flex-shrink-0 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40
+                      text-red-300 text-sm rounded-lg transition-colors font-medium">
+                Reset / Change Mode
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Welcome Header -->
+        <div class="mb-10">
+            <h1 class="text-3xl font-bold text-white mb-2">Dashboard</h1>
+            <p class="text-gray-500">
+                Mode:
+                <span class="text-cyan-400">
+                    {% if session.mode == 'remote' %}Remote ({{ session.ssh_host }}){% else %}Local Machine{% endif %}
+                </span>
+                {% if session.use_ansible %}
+                <span class="mx-2 text-gray-700">|</span>
+                <span class="text-green-400">Ansible Cluster Active</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="bg-quw-card border border-quw-border rounded-xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-gray-500 text-sm uppercase tracking-wider">Total Scans</span>
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="text-3xl font-bold text-white">{{ stats.total_scans }}</p>
+            </div>
+
+            <div class="bg-quw-card border border-quw-border rounded-xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-gray-500 text-sm uppercase tracking-wider">Active Scans</span>
+                    <div class="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="text-3xl font-bold text-white">{{ stats.active_scans }}</p>
+            </div>
+
+            <div class="bg-quw-card border border-quw-border rounded-xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-gray-500 text-sm uppercase tracking-wider">Completed</span>
+                    <div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="text-3xl font-bold text-white">{{ stats.completed_scans }}</p>
+            </div>
+        </div>
+
+        <!-- Action Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+
+            <!-- New Scan -->
+            <a href="/scans/new" class="group">
+                <div class="bg-quw-card border border-quw-border rounded-xl p-8 text-center
+                            hover:border-cyan-500/50 hover:shadow-[0_0_30px_rgba(6,182,212,0.1)]
+                            transition-all duration-300 hover:-translate-y-1 h-full">
+                    <div class="w-14 h-14 rounded-xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-4
+                                group-hover:bg-cyan-500/20 transition-colors">
+                        <svg class="w-7 h-7 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2 group-hover:text-cyan-300 transition-colors">New Scan</h3>
+                    <p class="text-gray-500 text-sm">Configure and launch a new cryptographic posture assessment</p>
+                </div>
+            </a>
+
+            <!-- Active Scans -->
+            <a href="/scans/active" class="group">
+                <div class="bg-quw-card border border-quw-border rounded-xl p-8 text-center
+                            hover:border-yellow-500/50 hover:shadow-[0_0_30px_rgba(234,179,8,0.1)]
+                            transition-all duration-300 hover:-translate-y-1 h-full">
+                    <div class="w-14 h-14 rounded-xl bg-yellow-500/10 flex items-center justify-center mx-auto mb-4
+                                group-hover:bg-yellow-500/20 transition-colors">
+                        <svg class="w-7 h-7 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2 group-hover:text-yellow-300 transition-colors">Active Scans</h3>
+                    <p class="text-gray-500 text-sm">Monitor scans currently in progress</p>
+                </div>
+            </a>
+
+            <!-- Previous Scans -->
+            <a href="/scans/previous" class="group">
+                <div class="bg-quw-card border border-quw-border rounded-xl p-8 text-center
+                            hover:border-green-500/50 hover:shadow-[0_0_30px_rgba(34,197,94,0.1)]
+                            transition-all duration-300 hover:-translate-y-1 h-full">
+                    <div class="w-14 h-14 rounded-xl bg-green-500/10 flex items-center justify-center mx-auto mb-4
+                                group-hover:bg-green-500/20 transition-colors">
+                        <svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2 group-hover:text-green-300 transition-colors">Previous Scans</h3>
+                    <p class="text-gray-500 text-sm">Browse completed scans, view findings, generate reports</p>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- System Health -->
+        <div class="bg-quw-card border border-quw-border rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-medium text-white">System Health</h3>
+                <button hx-get="/api/health" hx-target="#health-content" hx-swap="innerHTML"
+                        hx-indicator="#health-spinner"
+                        class="px-4 py-1.5 bg-gray-700/50 hover:bg-gray-700 text-gray-300 text-sm rounded-lg
+                               transition-colors">
+                    Refresh
+                </button>
+            </div>
+
+            <div id="health-content"
+                 hx-get="/api/health" hx-trigger="load" hx-swap="innerHTML">
+                <p class="text-gray-600 text-sm py-4 text-center">Loading health status...</p>
+            </div>
+
+            <div id="health-spinner" class="htmx-indicator flex items-center justify-center py-4">
+                <svg class="animate-spin w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Cluster Management (visible when Ansible cluster is configured) -->
+        {% if session.use_ansible %}
+        <div class="bg-quw-card border border-quw-border rounded-xl p-6">
+            <h3 class="text-lg font-medium text-white mb-1">Cluster Management</h3>
+            <p class="text-gray-500 text-sm mb-6">Run Ansible playbooks to manage the scanning cluster</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                <!-- Start Celery -->
+                <div class="bg-quw-darker border border-green-900/40 rounded-xl p-5">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-green-400 mb-1">Start Celery Workers</h4>
+                            <p class="text-gray-500 text-xs">Deploy systemd service and start workers on all nodes.</p>
+                            <p class="text-gray-600 text-xs font-mono mt-1">start_celery.yml</p>
+                        </div>
+                        <button hx-post="/api/ansible/start-celery"
+                                hx-target="#cluster-result"
+                                hx-swap="innerHTML"
+                                hx-indicator="#cluster-spinner"
+                                class="flex-shrink-0 px-4 py-2 bg-green-600/20 hover:bg-green-600/40 text-green-400
+                                       text-sm rounded-lg border border-green-500/30 transition-colors">
+                            Start Celery
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stop Celery -->
+                <div class="bg-quw-darker border border-quw-border rounded-xl p-5">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-white mb-1">Stop Celery Workers</h4>
+                            <p class="text-gray-500 text-xs">Stop services on all nodes. Project files and DB are kept.</p>
+                            <p class="text-gray-600 text-xs font-mono mt-1">teardown.yml</p>
+                        </div>
+                        <button hx-post="/api/ansible/teardown"
+                                hx-target="#cluster-result"
+                                hx-swap="innerHTML"
+                                hx-indicator="#cluster-spinner"
+                                class="flex-shrink-0 px-4 py-2 bg-orange-600/20 hover:bg-orange-600/40 text-orange-400
+                                       text-sm rounded-lg border border-orange-500/30 transition-colors">
+                            Stop Celery
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Full Clean -->
+                <div class="bg-quw-darker border border-red-900/40 rounded-xl p-5">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-red-400 mb-1">Full Clean</h4>
+                            <p class="text-gray-500 text-xs">Remove project dirs, venv, PostgreSQL DB, RabbitMQ user on all nodes.</p>
+                            <p class="text-gray-600 text-xs font-mono mt-1">teardown.yml -e full_clean=true</p>
+                        </div>
+                        <button
+                            onclick="if(confirm('This will delete the database, project files and venv on ALL nodes.\nAre you sure?')) { htmx.trigger(this, 'confirmed'); }"
+                            hx-post="/api/ansible/teardown-full"
+                            hx-target="#cluster-result"
+                            hx-swap="innerHTML"
+                            hx-indicator="#cluster-spinner"
+                            hx-trigger="confirmed"
+                            class="flex-shrink-0 px-4 py-2 bg-red-600/20 hover:bg-red-600/40 text-red-400
+                                   text-sm rounded-lg border border-red-500/30 transition-colors">
+                            Full Clean
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="cluster-result" class="mt-4 min-h-[20px]"></div>
+
+            <div id="cluster-spinner" class="htmx-indicator flex items-center gap-2 mt-3">
+                <svg class="animate-spin w-4 h-4 text-green-400" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                <span class="text-gray-400 text-sm">Running playbook…</span>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

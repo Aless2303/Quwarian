@@ -1,0 +1,45 @@
+---
+# ══════════════════════════════════════════════════════════════
+# PLAYBOOK: deploy.yml
+# Quick re-deploy: syncs code + updates Celery + restarts.
+# Use after code changes — does NOT reinstall system packages.
+#
+# Usage:
+#   ansible-playbook playbooks/deploy.yml
+# ══════════════════════════════════════════════════════════════
+
+- name: "Re-deploy code to all nodes"
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: common
+    - role: celery
+
+- name: "Verify workers"
+  hosts: master
+  gather_facts: false
+  tasks:
+    - name: Wait for Celery workers to register
+      ansible.builtin.command:
+        cmd: >-
+          {{ venv_python }} -c
+          "from celery_app import app;
+          i = app.control.inspect(timeout=10);
+          pings = i.ping() or {};
+          print(f'{len(pings)} worker(s): {list(pings.keys())}');
+          assert len(pings) >= 1, 'No workers found!'"
+      environment:
+        PYTHONPATH: "{{ project_dir }}"
+        CELERY_BROKER_URL: "{{ celery_broker_url }}"
+        CELERY_RESULT_BACKEND: "{{ celery_result_backend }}"
+      args:
+        chdir: "{{ project_dir }}"
+      retries: 5
+      delay: 10
+      register: result
+      until: result.rc == 0
+      changed_when: false
+
+    - name: Show workers
+      ansible.builtin.debug:
+        msg: "{{ result.stdout }}"

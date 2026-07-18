@@ -1,0 +1,811 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — New Scan{% endblock %}
+
+{% block body %}
+<style>
+.global-tooltip {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    font-size: 0.72rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    max-width: 280px;
+    line-height: 1.55;
+    pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.65);
+}
+.info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: rgba(100,116,139,0.25);
+    color: #64748b;
+    font-size: 9px;
+    cursor: default;
+    border: 1px solid rgba(100,116,139,0.35);
+    font-weight: bold;
+    flex-shrink: 0;
+    line-height: 1;
+    user-select: none;
+    transition: all 0.15s;
+    font-style: normal;
+}
+.info-btn:hover {
+    background: rgba(6,182,212,0.2);
+    color: #22d3ee;
+    border-color: rgba(6,182,212,0.4);
+}
+</style>
+
+<div id="global-tooltip" class="global-tooltip"></div>
+
+<div class="min-h-screen">
+
+    <!-- Top Navigation -->
+    <nav class="border-b border-quw-border bg-quw-darker/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="/static/quwarian.png" alt="Quwarian" class="w-8 h-8">
+                <span class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                    QUWARIAN
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="/dashboard" class="text-gray-400 hover:text-white text-sm transition-colors">Dashboard</a>
+                <a href="/scans/new" class="text-cyan-400 text-sm font-medium">New Scan</a>
+                <a href="/scans/active" class="text-gray-400 hover:text-white text-sm transition-colors">Active Scans</a>
+                <a href="/scans/previous" class="text-gray-400 hover:text-white text-sm transition-colors">Previous Scans</a>
+                <a href="/kb" class="text-gray-400 hover:text-white text-sm transition-colors">Knowledge Base</a>
+                <a href="/setup/reset"
+                   class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-700 text-gray-400
+                          hover:border-red-500/50 hover:text-red-400 hover:bg-red-500/5 text-sm transition-all"
+                   title="Change deployment mode / reset session">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 9l3-3-3-3m5 0l3 3-3 3M5 20h14"/>
+                    </svg>
+                    Change Mode
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-6 py-10">
+
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-white mb-2">New Scan</h1>
+            <p class="text-gray-500">Configure targets, modules, and parameters for a new cryptographic assessment</p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400 text-sm mb-6">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form id="scan-form" method="post" action="/scans/new" class="space-y-8">
+
+            <!-- Step 1: Targets -->
+            <div class="bg-quw-card border border-quw-border rounded-xl p-8">
+                <h2 class="text-lg font-bold text-white mb-1">1. Targets</h2>
+                <p class="text-gray-500 text-sm mb-4">Specify IP addresses, CIDR ranges, or IP ranges to scan</p>
+
+                <textarea name="targets" rows="3"
+                          placeholder="e.g. 10.0.10.0/24 10.1.30.0/24 10.2.40.0/24 10.3.50.0/24"
+                          required
+                          class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-cyan-400 font-mono
+                                 placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                 transition-colors resize-y">{{ request.query_params.get('targets', '') }}</textarea>
+                <p class="text-gray-600 text-xs mt-2">
+                    Formats: <code class="text-gray-500">10.0.10.252</code> (single IP),
+                    <code class="text-gray-500">10.0.10.0/24</code> (CIDR),
+                    <code class="text-gray-500">10.0.10.1-10.0.10.5</code> (range) —
+                    space-separated for multiple
+                </p>
+
+                <!-- Optional: credentialed inspection of one or more hosts (Flow 2) -->
+                <div class="mt-6 border-t border-quw-border pt-5">
+                    <div class="flex items-center justify-between mb-1">
+                        <h3 class="text-sm font-medium text-white">🔑 Credentialed Inspection <span class="text-gray-500 font-normal">(optional)</span></h3>
+                        <button type="button" onclick="addInspectRow()" class="px-3 py-1.5 text-xs bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-300 border border-cyan-500/30 rounded-lg transition">➕ Add host</button>
+                    </div>
+                    <p class="text-gray-600 text-xs mb-1">Add hosts to inspect over SSH after the scan — each with its own credentials.</p>
+                    <p class="text-amber-400/80 text-xs mb-4">⚠ Key paths are on the machine that runs the scan (this computer in local mode, or the remote master in remote mode).</p>
+                    <div id="inspect-rows" class="space-y-3"></div>
+                    <input type="hidden" name="inspect_targets_json" id="inspect_targets_json">
+                </div>
+            </div>
+
+            <!-- Template for a single credentialed-inspection host row -->
+            <template id="insp-row-template">
+                <div class="insp-row bg-quw-darker border border-quw-border rounded-lg p-4 space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                        <div class="md:col-span-4">
+                            <label class="block text-gray-400 text-xs mb-1">Host IP</label>
+                            <input class="ir-ip w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" placeholder="10.0.10.5">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-gray-400 text-xs mb-1">Username</label>
+                            <input class="ir-user w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" value="ubuntu">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-gray-400 text-xs mb-1">Port</label>
+                            <input class="ir-port w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" value="22">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-gray-400 text-xs mb-1">Auth method</label>
+                            <select class="ir-auth w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" onchange="irToggleAuth(this)">
+                                <option value="key_paste">Private key (paste)</option>
+                                <option value="key_path">Private key (file path)</option>
+                                <option value="password">Password</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-1 text-right">
+                            <button type="button" onclick="this.closest('.insp-row').remove()" class="px-2 py-1.5 text-red-400 hover:text-red-300 text-sm" title="Remove">✕</button>
+                        </div>
+                    </div>
+                    <div class="ir-keypaste-wrap">
+                        <label class="block text-gray-400 text-xs mb-1">Paste the private key (full .pem content, including the BEGIN/END lines)</label>
+                        <textarea class="ir-keypaste w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-xs font-mono" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;...&#10;-----END RSA PRIVATE KEY-----"></textarea>
+                    </div>
+                    <div class="ir-keypath-wrap hidden">
+                        <label class="block text-gray-400 text-xs mb-1">Private key file path (on the machine that runs the scan)</label>
+                        <input class="ir-keypath w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" placeholder="/home/aless/Desktop/all_licenta/keys/bucuresti-key.pem">
+                    </div>
+                    <div class="ir-pass-wrap hidden">
+                        <label class="block text-gray-400 text-xs mb-1">SSH account password (only if the server allows password login)</label>
+                        <input class="ir-pass w-full bg-quw-card border border-quw-border rounded px-2 py-1.5 text-white text-sm" type="password">
+                    </div>
+                </div>
+            </template>
+
+            <!-- Step 2: Scan Name -->
+            <div class="bg-quw-card border border-quw-border rounded-xl p-8">
+                <h2 class="text-lg font-bold text-white mb-1">2. Scan Name (optional)</h2>
+                <p class="text-gray-500 text-sm mb-4">Give this scan a descriptive name so you can identify it later</p>
+
+                <input type="text" name="scan_name" maxlength="120"
+                       placeholder="e.g. Production network assessment, Lab test run #3"
+                       class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                              placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                              transition-colors text-sm">
+            </div>
+
+            <!-- Step 3: Knowledge Base -->
+            {% if kb_files %}
+            <div class="bg-quw-card border border-quw-border rounded-xl p-8">
+                <h2 class="text-lg font-bold text-white mb-1">3. Knowledge Base</h2>
+                <p class="text-gray-500 text-sm mb-4">Select which knowledge base to use for crypto analysis (newest by default)</p>
+
+                <select name="kb_filename"
+                        class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-cyan-400 font-mono
+                               focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                               transition-colors text-sm cursor-pointer">
+                    {% for kb in kb_files|reverse %}
+                    <option value="{{ kb.filename }}" {% if loop.first %}selected{% endif %}>
+                        {{ kb.filename }}  —  modified {{ kb.modified_at }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <p class="text-gray-600 text-xs mt-2">
+                    <a href="/kb" class="text-cyan-500 hover:text-cyan-400 transition-colors">View / Edit Knowledge Base →</a>
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Step 4: Scan Modules + Behavior -->
+            <div class="bg-quw-card border border-quw-border rounded-xl p-8">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white mb-1">4. Scan Modules &amp; Behavior</h2>
+                        <p class="text-gray-500 text-sm">Select modules to run — hover <span class="info-btn" style="cursor:default">i</span> for details on each</p>
+                    </div>
+                    <button type="button" onclick="toggleAllModules()" id="toggle-btn"
+                            class="px-3 py-1 text-xs text-gray-400 border border-gray-700 rounded hover:bg-gray-700 transition-colors">
+                        Deselect All
+                    </button>
+                </div>
+
+                <!-- Topology always runs — not exposed as a checkbox -->
+                <input type="hidden" name="mod_topology" value="1">
+
+                {% set skip_in_ui = ['topology'] %}
+
+                {% set module_icons = {
+                    'tcp': '🔌', 'udp': '📡', 'ssh': '🔑', 'tls': '🔒',
+                    'starttls': '🔐', 'db_crypto': '🗄️', 'mqtt': '📨',
+                    'dns': '🌐', 'snmp': '📊', 'rdp': '🖥️',
+                    'vpn': '🛡️', 'quic': '⚡', 'certificate': '📜',
+                    'crypto_analysis': '🧬', 'smb': '🪟'
+                } %}
+                {% set module_labels = {
+                    'tcp': 'TCP', 'udp': 'UDP', 'ssh': 'SSH', 'tls': 'TLS',
+                    'starttls': 'STARTTLS', 'db_crypto': 'DB Crypto', 'mqtt': 'MQTT',
+                    'dns': 'DNS', 'snmp': 'SNMP', 'rdp': 'RDP',
+                    'vpn': 'VPN', 'quic': 'QUIC',
+                    'certificate': 'Certificate', 'topology': 'Topology',
+                    'crypto_analysis': 'Crypto Analysis', 'smb': 'SMB'
+                } %}
+                {% set module_descriptions = {
+                    'tcp': 'Full TCP port scan (65535 ports)',
+                    'udp': 'UDP discovery + classification',
+                    'ssh': 'SSH banner and crypto analysis',
+                    'tls': 'TLS handshake enumeration',
+                    'starttls': 'STARTTLS protocol analysis',
+                    'db_crypto': 'Database crypto analysis',
+                    'mqtt': 'MQTT/MQTTS analysis',
+                    'dns': 'DNS zone transfer detection',
+                    'snmp': 'SNMPv1/v2c community probing',
+                    'rdp': 'RDP encryption mode detection',
+                    'vpn': 'IKE/OpenVPN/WireGuard',
+                    'quic': 'QUIC/HTTP3 protocol',
+                    'certificate': 'X.509 cert extraction',
+                    'topology': 'Network topology mapping',
+                    'crypto_analysis': 'KB crypto assessment',
+                    'smb': 'SMBv1/v2 detection and signing'
+                } %}
+                {% set module_tooltips = {
+                    'tcp': 'Scans all 65535 TCP ports using a connect scan. Identifies open services, collects banners, and feeds results to all protocol-specific analyzers (SSH, TLS, STARTTLS, SMB, etc.). This is the foundation — most other modules depend on it.',
+                    'udp': 'Probes common UDP ports using protocol-specific payloads: DNS (53), SNMP (161), TFTP (69), NTP (123), Syslog (514), Kerberos (88), NetBIOS (137), BACnet (47808), and more. Results may show open|filtered — inherent UDP limitation without raw sockets.',
+                    'ssh': 'Connects to SSH services and extracts: host key type and size, KEX algorithms, symmetric ciphers, MAC algorithms, and compression. Does NOT require credentials — the server advertises its supported algorithms before authentication. Detects DSA-1024, arcfour (RC4), CBC-mode ciphers, etc.',
+                    'tls': 'Enumerates TLS cipher suites, protocol versions (SSLv3 to TLS 1.3), and certificates on HTTPS and other TLS ports. Detects weak ciphers (RC4, 3DES, NULL), export ciphers, and insecure protocol versions.',
+                    'starttls': 'Tests STARTTLS upgrade on mail and messaging protocols: SMTP (25, 587), IMAP (143), POP3 (110), XMPP (5222). Extracts the TLS ciphers negotiated after the upgrade.',
+                    'db_crypto': 'Checks whether database services accept SSL/TLS connections or allow cleartext: PostgreSQL (5432), MySQL (3306), MongoDB (27017), Redis (6379). Does not log in — only tests SSL availability at the connection level.',
+                    'mqtt': 'Probes MQTT brokers (port 1883) and MQTTS (port 8883). Detects unauthenticated access and cleartext MQTT traffic. Analyzes TLS configuration on MQTTS connections.',
+                    'dns': 'Tests DNS services on UDP/TCP port 53. Attempts zone transfer (AXFR) to detect misconfigurations that expose the full DNS record set to unauthorized parties. Zone transfer enabled is a medium/high severity finding.',
+                    'snmp': 'Probes SNMP on UDP port 161 using the configured community string. SNMPv1/v2c use cleartext community strings — a successful probe with "public" or "private" is reported as a finding. Configure the community string below.',
+                    'rdp': 'Probes RDP on TCP port 3389. Detects the security layer in use: Standard RDP (vulnerable to MITM), SSL/TLS, or Network Level Authentication (NLA). Standard RDP encryption without NLA is a high severity finding.',
+                    'vpn': 'Probes IKEv1/IKEv2 (IPsec), OpenVPN (UDP/TCP), and WireGuard endpoints. Extracts IKE SA proposals and transform sets. Identifies weak VPN cipher configurations (DES, MD5, Group 1/2).',
+                    'quic': 'Detects QUIC/HTTP3 on UDP ports 443 and 80. Identifies QUIC versions supported. Note: full TLS 1.3 cipher enumeration inside QUIC is not yet implemented.',
+                    'certificate': 'Extracts X.509 certificates from all TLS-enabled services. Reports expiry dates, self-signed certificates, weak signature algorithms (MD5, SHA-1), and small RSA/EC key sizes.',
+                    'crypto_analysis': 'Cross-references all discovered algorithms and configurations against the selected Knowledge Base. Produces severity-rated findings (critical/high/medium/low) with remediation recommendations. This is the final phase that generates report content.',
+                    'smb': 'Probes SMB on ports 445 and 139. Detects SMBv1 support (EternalBlue/WannaCry attack surface — critical severity). Checks SMB2 message signing: required is secure, optional is a relay attack risk. Reports the highest negotiated dialect (SMB2.0.2 through SMB3.1.1).'
+                } %}
+
+                <!-- Module grid -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {% for mod in modules %}
+                    {% if mod not in skip_in_ui %}
+
+                    {% if mod == 'snmp' %}
+                    <!-- SNMP: special card with inline community string -->
+                    <label class="flex items-start gap-3 bg-quw-darker border border-quw-border rounded-lg p-3
+                                  hover:border-cyan-500/30 transition-colors cursor-pointer group">
+                        <input type="checkbox" name="mod_snmp" value="1" checked
+                               class="mt-1 rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30
+                                      module-checkbox"
+                               id="snmp-checkbox">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-sm font-medium text-white group-hover:text-cyan-300 transition-colors">
+                                    📊 SNMP
+                                </span>
+                                <span class="info-btn"
+                                      data-tooltip="{{ module_tooltips.get('snmp', '') }}"
+                                      onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-0.5">{{ module_descriptions.get('snmp', '') }}</p>
+                            <div id="snmp-inline-config" class="mt-2 space-y-1">
+                                <label class="text-xs text-gray-500 block">Community string</label>
+                                <input type="text" name="snmp_community"
+                                       value="{{ defaults.get('snmp_community', 'public') }}"
+                                       placeholder="public"
+                                       onclick="event.stopPropagation()"
+                                       class="w-full bg-quw-dark border border-quw-border rounded px-2 py-1 text-xs
+                                              text-cyan-400 font-mono focus:outline-none focus:border-cyan-500 transition-colors">
+                            </div>
+                        </div>
+                    </label>
+
+                    {% else %}
+                    <!-- Generic module card -->
+                    <label class="flex items-start gap-3 bg-quw-darker border border-quw-border rounded-lg p-3
+                                  hover:border-cyan-500/30 transition-colors cursor-pointer group">
+                        <input type="checkbox" name="mod_{{ mod }}" value="1" checked
+                               class="mt-1 rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30
+                                      module-checkbox">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-sm font-medium text-white group-hover:text-cyan-300 transition-colors">
+                                    {{ module_icons.get(mod, '📦') }} {{ module_labels.get(mod, mod) }}
+                                </span>
+                                {% if module_tooltips.get(mod) %}
+                                <span class="info-btn"
+                                      data-tooltip="{{ module_tooltips.get(mod, '') }}"
+                                      onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                                {% endif %}
+                            </div>
+                            <p class="text-xs text-gray-600 mt-0.5">{{ module_descriptions.get(mod, '') }}</p>
+                        </div>
+                    </label>
+                    {% endif %}
+
+                    {% endif %}
+                    {% endfor %}
+                </div>
+
+                <!-- Scan Behavior toggles — same card, below modules -->
+                <div class="mt-6 pt-6 border-t border-quw-border">
+                    <h4 class="text-sm font-medium text-cyan-400 uppercase tracking-wider mb-3">Scan Behavior</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+                        {% set behavior_keys = ['use_celery', 'no_phantom', 'no_tls_enum', 'no_vpn_enum', 'no_nmap'] %}
+                        {% set behavior_labels = {
+                            'use_celery': 'Use Celery (Distributed)',
+                            'no_phantom': 'Skip Phantom Ports',
+                            'no_tls_enum': 'Skip TLS Enumeration',
+                            'no_vpn_enum': 'Skip VPN Enumeration',
+                            'no_nmap': 'Skip Nmap'
+                        } %}
+                        {% set behavior_descs = {
+                            'use_celery': 'Distribute tasks across worker machines',
+                            'no_phantom': 'Filter known false-positive open ports',
+                            'no_tls_enum': 'Faster scan, no per-cipher detail',
+                            'no_vpn_enum': 'Skip IKE/OpenVPN/WireGuard probes',
+                            'no_nmap': 'Skip service version and OS detection'
+                        } %}
+                        {% set behavior_tooltips = {
+                            'use_celery': 'Distributes scan tasks to worker machines via RabbitMQ queue. Required for multi-machine cluster deployment. Disable to run everything locally in a single process — useful for quick single-machine tests or when RabbitMQ is not available.',
+                            'no_phantom': 'Some firewalls and load balancers respond to every TCP port making them appear open (phantom ports). Enabling this filter removes known false-positive ports from results to reduce noise in reports.',
+                            'no_tls_enum': 'TLS enumeration probes each cipher suite individually — this is thorough but slow. Enable this skip for faster scans when you do not need the full per-cipher breakdown. TLS is still detected, just not fully enumerated.',
+                            'no_vpn_enum': 'Skips IKEv1/IKEv2 (IPsec), OpenVPN, and WireGuard probes entirely. Use this when the target network has no VPN endpoints, or to speed up scans on environments where VPN probes timeout.',
+                            'no_nmap': 'Nmap performs service version detection (-sV) and OS fingerprinting (-O) on discovered ports. Skipping Nmap significantly speeds up scans but you lose OS identification and precise service version data in the report.'
+                        } %}
+
+                        {% for key in behavior_keys %}
+                        <label class="flex items-start gap-3 bg-quw-darker border border-quw-border rounded-lg p-3
+                                      hover:border-cyan-500/30 transition-colors cursor-pointer group">
+                            <input type="checkbox" name="{{ key }}" value="true"
+                                   {% if defaults.get(key) or (key == 'use_celery' and defaults.get(key) != false) %}checked{% endif %}
+                                   {% if key == 'no_nmap' %}id="no-nmap-toggle"{% endif %}
+                                   class="mt-0.5 rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30 behavior-toggle">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">
+                                        {{ behavior_labels[key] }}
+                                    </span>
+                                    <span class="info-btn"
+                                          data-tooltip="{{ behavior_tooltips[key] }}"
+                                          onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                                </div>
+                                <p class="text-xs text-gray-600 mt-0.5">{{ behavior_descs[key] }}</p>
+                            </div>
+                        </label>
+                        {% endfor %}
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Advanced Parameters (collapsible) -->
+            <div class="bg-quw-card border border-quw-border rounded-xl overflow-hidden">
+                <button type="button" onclick="toggleParams()"
+                        class="w-full p-8 text-left flex items-center justify-between hover:bg-quw-darker/50 transition-colors">
+                    <div>
+                        <h2 class="text-lg font-bold text-white mb-1">5. Advanced Parameters</h2>
+                        <p class="text-gray-500 text-sm">Timeouts, workers, scan modes — defaults work for most cases</p>
+                    </div>
+                    <svg id="params-chevron" class="w-5 h-5 text-gray-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <div id="params-section" class="hidden border-t border-quw-border p-8">
+                    {#
+                      data-param-group IDs:
+                        g_parallelism  → always visible
+                        g_tcp          → visible when mod_tcp checked
+                        g_udp          → visible when mod_udp checked
+                        g_ssh          → visible when mod_ssh checked
+                        g_tls          → visible when mod_tls checked
+                        g_starttls     → visible when mod_starttls checked
+                        g_db_crypto    → visible when mod_db_crypto checked
+                        g_mqtt         → visible when mod_mqtt checked
+                        g_dns_rdp      → visible when mod_dns OR mod_rdp checked
+                        g_vpn          → visible when mod_vpn checked
+                        g_quic         → visible when mod_quic checked
+                        g_nmap         → visible when no_nmap is NOT checked
+                        g_limits       → always visible
+                    #}
+                    {% set param_groups = [
+                        ('Parallelism', 'g_parallelism', ['workers_ip']),
+                        ('TCP Scan', 'g_tcp', ['tcp_timeout', 'tcp_workers']),
+                        ('UDP Scan', 'g_udp', ['udp_timeout', 'udp_retries', 'udp_scan_mode', 'udp_scan_timeout', 'udp_scan_workers', 'udp_scan_retries']),
+                        ('SSH', 'g_ssh', ['ssh_timeout']),
+                        ('TLS', 'g_tls', ['tls_timeout', 'tls_max_ciphers', 'tls_enum_timeout', 'tls_enum_workers']),
+                        ('STARTTLS', 'g_starttls', ['starttls_timeout', 'xmpp_domain']),
+                        ('DB Crypto', 'g_db_crypto', ['db_crypto_timeout', 'extra_db_ports']),
+                        ('MQTT', 'g_mqtt', ['mqtt_timeout', 'mqtts_ports', 'extra_mqtt_ports']),
+                        ('DNS / RDP', 'g_dns_rdp', ['other_timeout', 'other_retries']),
+                        ('VPN', 'g_vpn', ['vpn_udp_ports', 'vpn_timeout', 'vpn_udp_retries']),
+                        ('QUIC', 'g_quic', ['quic_udp_ports', 'quic_timeout', 'quic_retries', 'quic_min_size']),
+                        ('Nmap', 'g_nmap', ['nmap_timing', 'nmap_timeout', 'nmap_udp_ports']),
+                        ('Limits', 'g_limits', ['ip_timeout', 'celery_timeout']),
+                    ] %}
+
+                    {% set param_labels = {
+                        'workers_ip': 'IP Workers',
+                        'tcp_timeout': 'TCP Timeout',
+                        'tcp_workers': 'TCP Workers',
+                        'udp_timeout': 'UDP Timeout',
+                        'udp_retries': 'UDP Retries',
+                        'udp_scan_mode': 'UDP Scan Mode',
+                        'udp_scan_timeout': 'UDP Scan Timeout',
+                        'udp_scan_workers': 'UDP Scan Workers',
+                        'udp_scan_retries': 'UDP Scan Retries',
+                        'ssh_timeout': 'SSH Timeout',
+                        'tls_timeout': 'TLS Timeout',
+                        'tls_max_ciphers': 'TLS Max Ciphers',
+                        'tls_enum_timeout': 'TLS Enum Timeout',
+                        'tls_enum_workers': 'TLS Enum Workers',
+                        'starttls_timeout': 'STARTTLS Timeout',
+                        'xmpp_domain': 'XMPP Domain',
+                        'db_crypto_timeout': 'DB Crypto Timeout',
+                        'extra_db_ports': 'Extra DB Ports',
+                        'mqtt_timeout': 'MQTT Timeout',
+                        'mqtts_ports': 'MQTTS Ports',
+                        'extra_mqtt_ports': 'Extra MQTT Ports',
+                        'other_timeout': 'Probe Timeout',
+                        'other_retries': 'Probe Retries',
+                        'vpn_udp_ports': 'VPN UDP Ports',
+                        'vpn_timeout': 'VPN Timeout',
+                        'vpn_udp_retries': 'VPN UDP Retries',
+                        'quic_udp_ports': 'QUIC UDP Ports',
+                        'quic_timeout': 'QUIC Timeout',
+                        'quic_retries': 'QUIC Retries',
+                        'quic_min_size': 'QUIC Min Size',
+                        'nmap_timing': 'Nmap Timing',
+                        'nmap_timeout': 'Nmap Timeout',
+                        'nmap_udp_ports': 'Nmap UDP Ports',
+                        'ip_timeout': 'IP Timeout',
+                        'celery_timeout': 'Celery Timeout'
+                    } %}
+
+                    {% set param_tooltips = {
+                        'workers_ip': 'Number of IPs processed in parallel. Higher = faster scans but more CPU and memory usage. Recommended: 4 to 6 for a /24 subnet.',
+                        'tcp_timeout': 'Seconds to wait per TCP connection attempt. Increase for slow or distant hosts. Default: 3.0s.',
+                        'tcp_workers': 'Concurrent TCP port scanner threads per IP. 200 is a good balance. Reduce if the network drops packets. Default: 200.',
+                        'udp_timeout': 'Seconds to wait for a UDP response per port. UDP is connectionless so longer timeouts catch slower responders. Default: 2.0s.',
+                        'udp_retries': 'How many times to retry a non-responding UDP port. Helps on links with packet loss. Default: 2.',
+                        'udp_scan_mode': 'UDP scan strategy. Use port mode to test specific ports with protocol payloads. Use full mode to scan a wider port range.',
+                        'udp_scan_timeout': 'Overall timeout in seconds for the entire UDP scan phase on a single IP address.',
+                        'udp_scan_workers': 'Number of parallel UDP probes running at the same time per IP address.',
+                        'udp_scan_retries': 'Retry count per individual UDP port probe before marking it as filtered.',
+                        'ssh_timeout': 'Seconds to wait for SSH handshake and algorithm banner collection per host. Default: 5.0s.',
+                        'tls_timeout': 'Seconds per TLS handshake attempt. Increase for high-latency or slow links. Default: 5.0s.',
+                        'tls_max_ciphers': 'Maximum number of cipher suites to probe per TLS port. Lower = faster but less thorough cipher coverage.',
+                        'tls_enum_timeout': 'Per-cipher connection timeout during TLS cipher suite enumeration.',
+                        'tls_enum_workers': 'Number of parallel cipher probes running simultaneously during TLS enumeration.',
+                        'starttls_timeout': 'Seconds to wait for STARTTLS upgrade completion on SMTP, IMAP, POP3, and XMPP. Default: 6.0s.',
+                        'xmpp_domain': 'XMPP server hostname used in the STARTTLS upgrade request on port 5222. Set this to the target XMPP domain name.',
+                        'db_crypto_timeout': 'Timeout in seconds per database SSL/TLS probe (PostgreSQL, MySQL, MongoDB, Redis). Default: 5.0s.',
+                        'extra_db_ports': 'Additional TCP ports to probe for database SSL connections beyond the defaults. Space-separated, e.g. 5433 3307.',
+                        'mqtt_timeout': 'Timeout in seconds for MQTT and MQTTS connection attempts and banner collection. Default: 5.0s.',
+                        'mqtts_ports': 'TCP ports to test for encrypted MQTTS connections. Default: 8883.',
+                        'extra_mqtt_ports': 'Additional MQTT ports to probe beyond the defaults. Space-separated port numbers.',
+                        'other_timeout': 'Timeout in seconds for DNS, SNMP, and RDP service probes. Default: 3.0s.',
+                        'other_retries': 'Number of times to retry DNS, SNMP, and RDP probes on timeout or connection failure.',
+                        'vpn_udp_ports': 'UDP ports to probe for VPN protocols. Defaults include IKE (500), NAT-T (4500), OpenVPN, and WireGuard ports.',
+                        'vpn_timeout': 'Timeout in seconds per VPN probe attempt. Default: 3.0s.',
+                        'vpn_udp_retries': 'Retry count for VPN UDP probes that receive no response.',
+                        'quic_udp_ports': 'UDP ports to probe for QUIC/HTTP3. Default: 443 and 80.',
+                        'quic_timeout': 'Timeout in seconds per QUIC probe attempt. Default: 3.0s.',
+                        'quic_retries': 'Retry count for QUIC probes that receive no response.',
+                        'quic_min_size': 'Minimum response packet size in bytes to consider a valid QUIC response.',
+                        'nmap_timing': 'Nmap timing template (0 to 5). T3 = normal, T4 = aggressive, T5 = insane. Higher values are faster but less reliable on congested networks.',
+                        'nmap_timeout': 'Maximum time in seconds for the entire Nmap scan phase per host.',
+                        'nmap_udp_ports': 'UDP port list for Nmap to scan. Defaults include the most common service ports.',
+                        'ip_timeout': 'Maximum total time in seconds spent across all modules for a single IP address. Acts as a hard per-IP deadline.',
+                        'celery_timeout': 'Maximum time in seconds before a Celery worker task is killed. For 4 subnets (full scan), 10800 (3 hours) is recommended.'
+                    } %}
+
+                    <div class="space-y-6">
+                        {% for group_name, group_id, keys in param_groups %}
+                        <div data-param-group="{{ group_id }}">
+                            <h4 class="text-sm font-medium text-cyan-400 uppercase tracking-wider mb-3">{{ group_name }}</h4>
+
+                            {% if group_id == 'g_nmap' %}
+                            {# Special Nmap layout: value inputs + feature checkboxes #}
+                            <div class="space-y-4">
+
+                                {# Row 1: Timing + Timeout #}
+                                <div class="grid grid-cols-2 gap-3">
+                                    {% for key in ['nmap_timing', 'nmap_timeout'] %}
+                                    {% set val = defaults.get(key) %}
+                                    <div>
+                                        <div class="flex items-center gap-1 mb-1">
+                                            <label class="text-xs text-gray-500">{{ param_labels.get(key, key) }}</label>
+                                            {% if param_tooltips.get(key) %}
+                                            <span class="info-btn" data-tooltip="{{ param_tooltips.get(key, '') }}">i</span>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" name="{{ key }}" value="{{ val if val is not none else '' }}"
+                                               class="w-full bg-quw-darker border border-quw-border rounded px-3 py-2 text-sm text-white
+                                                      focus:outline-none focus:border-cyan-500 transition-colors font-mono">
+                                    </div>
+                                    {% endfor %}
+                                </div>
+
+                                {# Row 2: Feature checkboxes — checked = ON (default), unchecked = sends --nmap-no-X #}
+                                {# Hidden inputs carry the actual form values; JS inverts the checkbox state #}
+                                <input type="hidden" name="nmap_no_sV"  id="hidden-nmap-no-sV"  value="">
+                                <input type="hidden" name="nmap_no_os"  id="hidden-nmap-no-os"  value="">
+                                <input type="hidden" name="nmap_no_udp" id="hidden-nmap-no-udp" value="">
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+                                    <label class="flex items-center gap-2.5 bg-quw-darker border border-quw-border rounded-lg px-3 py-2.5
+                                                  hover:border-cyan-500/30 transition-colors cursor-pointer">
+                                        <input type="checkbox" id="feat-nmap-sV" checked
+                                               class="rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-1">
+                                                <span class="text-xs font-medium text-white">Service Detection</span>
+                                                <span class="info-btn" data-tooltip="Enables nmap -sV: identifies service name and version running on each open port. Increases scan time but provides richer data for report generation."
+                                                      onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                                            </div>
+                                            <span class="text-xs text-gray-600 font-mono">-sV</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center gap-2.5 bg-quw-darker border border-quw-border rounded-lg px-3 py-2.5
+                                                  hover:border-cyan-500/30 transition-colors cursor-pointer">
+                                        <input type="checkbox" id="feat-nmap-os" checked
+                                               class="rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-1">
+                                                <span class="text-xs font-medium text-white">OS Detection</span>
+                                                <span class="info-btn" data-tooltip="Enables nmap -O: attempts to fingerprint the target operating system. Requires at least one open and one closed port. Needs root/sudo in some environments."
+                                                      onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                                            </div>
+                                            <span class="text-xs text-gray-600 font-mono">-O</span>
+                                        </div>
+                                    </label>
+
+                                    <label class="flex items-center gap-2.5 bg-quw-darker border border-quw-border rounded-lg px-3 py-2.5
+                                                  hover:border-cyan-500/30 transition-colors cursor-pointer">
+                                        <input type="checkbox" id="feat-nmap-udp" checked
+                                               class="rounded bg-quw-darker border-gray-600 text-cyan-500 focus:ring-cyan-500/30">
+                                        <div>
+                                            <div class="flex items-center gap-1">
+                                                <span class="text-xs font-medium text-white">UDP Scan</span>
+                                                <span class="info-btn" data-tooltip="Enables nmap -sU: scans the UDP ports listed below. Requires root/sudo. Slower than TCP but essential for detecting DNS, SNMP, TFTP, NTP, and VPN endpoints."
+                                                      onclick="event.preventDefault(); event.stopPropagation();">i</span>
+                                            </div>
+                                            <span class="text-xs text-gray-600 font-mono">-sU</span>
+                                        </div>
+                                    </label>
+
+                                </div>
+
+                                {# Row 3: UDP Ports — only shown when UDP Scan is checked #}
+                                <div id="nmap-udp-ports-row">
+                                    {% set udp_val = defaults.get('nmap_udp_ports') %}
+                                    <div class="flex items-center gap-1 mb-1">
+                                        <label class="text-xs text-gray-500">UDP Ports</label>
+                                        <span class="info-btn" data-tooltip="{{ param_tooltips.get('nmap_udp_ports', '') }}">i</span>
+                                    </div>
+                                    <input type="text" name="nmap_udp_ports" value="{{ udp_val if udp_val is not none else '' }}"
+                                           class="w-full bg-quw-darker border border-quw-border rounded px-3 py-2 text-sm text-white
+                                                  focus:outline-none focus:border-cyan-500 transition-colors font-mono">
+                                </div>
+
+                            </div>
+
+                            {% else %}
+                            {# Generic group: simple text input grid #}
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {% for key in keys %}
+                                {% set val = defaults.get(key) %}
+                                <div>
+                                    <div class="flex items-center gap-1 mb-1">
+                                        <label class="text-xs text-gray-500">{{ param_labels.get(key, key) }}</label>
+                                        {% if param_tooltips.get(key) %}
+                                        <span class="info-btn" data-tooltip="{{ param_tooltips.get(key, '') }}">i</span>
+                                        {% endif %}
+                                    </div>
+                                    <input type="text" name="{{ key }}" value="{{ val if val is not none else '' }}"
+                                           class="w-full bg-quw-darker border border-quw-border rounded px-3 py-2 text-sm text-white
+                                                  focus:outline-none focus:border-cyan-500 transition-colors font-mono">
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Launch Button -->
+            <div class="flex justify-between items-center">
+                <a href="/dashboard" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm">
+                    ← Back to Dashboard
+                </a>
+                <button type="submit"
+                        class="px-10 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500
+                               text-white font-bold text-lg rounded-xl transition-all duration-300
+                               shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40
+                               hover:-translate-y-0.5 active:translate-y-0">
+                    🚀 Launch Scan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<script>
+// ── Module / param correlation ──────────────────────────────────────────────
+// Maps module checkbox name → param group data-param-group id.
+// Groups can have multiple modules (show if ANY is checked).
+const MODULE_GROUP_MAP = {
+    'mod_tcp':       'g_tcp',
+    'mod_udp':       'g_udp',
+    'mod_ssh':       'g_ssh',
+    'mod_tls':       'g_tls',
+    'mod_starttls':  'g_starttls',
+    'mod_db_crypto': 'g_db_crypto',
+    'mod_mqtt':      'g_mqtt',
+    'mod_dns':       'g_dns_rdp',
+    'mod_rdp':       'g_dns_rdp',
+    'mod_vpn':       'g_vpn',
+    'mod_quic':      'g_quic',
+};
+
+const ALWAYS_VISIBLE = new Set(['g_parallelism', 'g_limits']);
+
+function isGroupActive(groupId) {
+    for (const [modName, gid] of Object.entries(MODULE_GROUP_MAP)) {
+        if (gid === groupId) {
+            const cb = document.querySelector('input[name="' + modName + '"]');
+            if (cb && cb.checked) return true;
+        }
+    }
+    return false;
+}
+
+function updateParamVisibility() {
+    // Toggle each param group div
+    document.querySelectorAll('[data-param-group]').forEach(function(grp) {
+        const gid = grp.getAttribute('data-param-group');
+        if (ALWAYS_VISIBLE.has(gid)) return;
+        if (gid === 'g_nmap') {
+            const noNmap = document.getElementById('no-nmap-toggle');
+            grp.style.display = (noNmap && noNmap.checked) ? 'none' : '';
+        } else {
+            grp.style.display = isGroupActive(gid) ? '' : 'none';
+        }
+    });
+
+    // SNMP inline community string: show when SNMP module is enabled
+    const snmpCb = document.getElementById('snmp-checkbox');
+    const snmpConfig = document.getElementById('snmp-inline-config');
+    if (snmpCb && snmpConfig) {
+        snmpConfig.style.display = snmpCb.checked ? '' : 'none';
+    }
+}
+
+// Attach change listeners to all module checkboxes and the no_nmap toggle
+document.querySelectorAll('.module-checkbox, #no-nmap-toggle').forEach(function(el) {
+    el.addEventListener('change', updateParamVisibility);
+});
+
+// ── Toggle all modules ──────────────────────────────────────────────────────
+function toggleAllModules() {
+    const checkboxes = document.querySelectorAll('.module-checkbox');
+    const btn = document.getElementById('toggle-btn');
+    const allChecked = Array.from(checkboxes).every(function(cb) { return cb.checked; });
+    checkboxes.forEach(function(cb) { cb.checked = !allChecked; });
+    btn.textContent = allChecked ? 'Select All' : 'Deselect All';
+    updateParamVisibility();
+}
+
+// ── Toggle advanced params panel ────────────────────────────────────────────
+function toggleParams() {
+    const section = document.getElementById('params-section');
+    const chevron = document.getElementById('params-chevron');
+    section.classList.toggle('hidden');
+    chevron.classList.toggle('rotate-180');
+}
+
+// ── Global tooltip — works even inside overflow:hidden containers ────────────
+(function () {
+    const tip = document.getElementById('global-tooltip');
+
+    function attach(el) {
+        el.addEventListener('mouseenter', function (e) {
+            tip.textContent = this.getAttribute('data-tooltip');
+            tip.style.display = 'block';
+            move(e);
+        });
+        el.addEventListener('mousemove', move);
+        el.addEventListener('mouseleave', function () {
+            tip.style.display = 'none';
+        });
+    }
+
+    function move(e) {
+        var x = e.clientX + 14;
+        var y = e.clientY - 10;
+        var w = tip.offsetWidth;
+        var h = tip.offsetHeight;
+        if (x + w > window.innerWidth - 10) x = e.clientX - w - 10;
+        if (y + h > window.innerHeight - 10) y = window.innerHeight - h - 10;
+        if (y < 10) y = 10;
+        tip.style.left = x + 'px';
+        tip.style.top = y + 'px';
+    }
+
+    document.querySelectorAll('[data-tooltip]').forEach(attach);
+})();
+
+// ── Nmap feature checkboxes → inverted hidden inputs ────────────────────────
+// Checkbox checked = feature ON = hidden input empty (flag NOT sent to CLI).
+// Checkbox unchecked = feature OFF = hidden input "true" (flag IS sent).
+(function () {
+    var feats = [
+        { cb: 'feat-nmap-sV',  hid: 'hidden-nmap-no-sV',  udpRow: false },
+        { cb: 'feat-nmap-os',  hid: 'hidden-nmap-no-os',  udpRow: false },
+        { cb: 'feat-nmap-udp', hid: 'hidden-nmap-no-udp', udpRow: true  },
+    ];
+    feats.forEach(function (f) {
+        var cb  = document.getElementById(f.cb);
+        var hid = document.getElementById(f.hid);
+        if (!cb || !hid) return;
+        cb.addEventListener('change', function () {
+            hid.value = this.checked ? '' : 'true';
+            if (f.udpRow) {
+                var row = document.getElementById('nmap-udp-ports-row');
+                if (row) row.style.display = this.checked ? '' : 'none';
+            }
+        });
+    });
+})();
+
+// ── Credentialed inspection: dynamic per-host rows ──────────────────────────
+function addInspectRow() {
+    const tpl = document.getElementById('insp-row-template');
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    document.getElementById('inspect-rows').appendChild(node);
+}
+function irToggleAuth(sel) {
+    const row = sel.closest('.insp-row');
+    row.querySelector('.ir-keypaste-wrap').classList.toggle('hidden', sel.value !== 'key_paste');
+    row.querySelector('.ir-keypath-wrap').classList.toggle('hidden', sel.value !== 'key_path');
+    row.querySelector('.ir-pass-wrap').classList.toggle('hidden', sel.value !== 'password');
+}
+// Serialize the dynamic rows into the hidden field right before the form submits.
+document.getElementById('scan-form').addEventListener('submit', function() {
+    const rows = [];
+    document.querySelectorAll('#inspect-rows .insp-row').forEach(function(r) {
+        const ip = r.querySelector('.ir-ip').value.trim();
+        if (!ip) return;
+        const auth = r.querySelector('.ir-auth').value;
+        const entry = {
+            ip: ip,
+            username: r.querySelector('.ir-user').value.trim() || 'ubuntu',
+            port: r.querySelector('.ir-port').value.trim() || '22',
+        };
+        if (auth === 'password') entry.password = r.querySelector('.ir-pass').value;
+        else if (auth === 'key_path') entry.key_path = r.querySelector('.ir-keypath').value.trim();
+        else entry.key_data = r.querySelector('.ir-keypaste').value.trim();
+        rows.push(entry);
+    });
+    document.getElementById('inspect_targets_json').value = rows.length ? JSON.stringify(rows) : '';
+});
+
+// ── Run on page load ────────────────────────────────────────────────────────
+updateParamVisibility();
+</script>
+{% endblock %}

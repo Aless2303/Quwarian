@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Quwarian — SSH Configuration{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col items-center justify-center px-4">
+    <div class="w-full max-w-2xl">
+
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-8">
+            <a href="/" class="text-gray-500 hover:text-cyan-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-white">SSH Connection Setup</h1>
+                <p class="text-gray-500 text-sm mt-1">Configure the remote host where the scan will run</p>
+            </div>
+        </div>
+
+        <!-- Progress Steps -->
+        <div class="flex items-center gap-3 mb-10">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-sm font-bold text-black">1</div>
+                <span class="text-cyan-400 text-sm font-medium">SSH</span>
+            </div>
+            <div class="flex-1 h-px bg-gray-700"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold text-gray-400">2</div>
+                <span class="text-gray-500 text-sm">Test</span>
+            </div>
+            <div class="flex-1 h-px bg-gray-700"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold text-gray-400">3</div>
+                <span class="text-gray-500 text-sm">Ansible</span>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form method="post" action="/setup/ssh" class="space-y-6">
+            <div class="bg-quw-card border border-quw-border rounded-xl p-8 space-y-6">
+
+                {% if error %}
+                <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400 text-sm">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <!-- SSH Host -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Host / IP Address</label>
+                    <input type="text" name="ssh_host" value="{{ session.ssh_host or '' }}"
+                           placeholder="e.g. 10.102.11.34 or myserver.example.com"
+                           required
+                           class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                                  placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                  transition-colors">
+                </div>
+
+                <!-- SSH User -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Username</label>
+                    <input type="text" name="ssh_user" value="{{ session.ssh_user or 'ubuntu' }}"
+                           placeholder="ubuntu"
+                           class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                                  placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                  transition-colors">
+                </div>
+
+                <!-- SSH Key -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">SSH Private Key Path</label>
+                    <input type="text" name="ssh_key_path" value="{{ session.ssh_key_path or '' }}"
+                           placeholder="e.g. /home/user/.ssh/id_rsa or /path/to/key.pem"
+                           required
+                           class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                                  placeholder-gray-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                  transition-colors">
+                    <p class="text-gray-600 text-xs mt-1">Full path to the private key file on this machine</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- SSH Port -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Port</label>
+                        <input type="number" name="ssh_port" value="{{ session.ssh_port or 22 }}"
+                               min="1" max="65535"
+                               class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                                      focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                      transition-colors">
+                    </div>
+
+                    <!-- Remote Project Dir -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Remote Deploy Path</label>
+                        <input type="text" name="remote_project_dir" value="{{ session.remote_project_dir or '~/NEW_LICENTA' }}"
+                               class="w-full bg-quw-darker border border-quw-border rounded-lg px-4 py-3 text-white
+                                      focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30
+                                      transition-colors">
+                        <p class="text-gray-600 text-xs mt-1">Where to deploy the code on the remote VM (created automatically via rsync)</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="flex justify-between items-center">
+                <a href="/" class="px-6 py-3 text-gray-400 hover:text-white transition-colors text-sm">
+                    ← Back
+                </a>
+                <button type="submit"
+                        class="px-8 py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-medium rounded-lg
+                               transition-all duration-200 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40">
+                    Test Connection →
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}

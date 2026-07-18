@@ -1,0 +1,14 @@
+---
+# Handlers for the master role
+
+- name: Restart PostgreSQL
+  ansible.builtin.systemd:
+    name: postgresql
+    state: restarted
+  become: true
+
+- name: Restart Redis
+  ansible.builtin.systemd:
+    name: redis-server
+    state: restarted
+  become: true

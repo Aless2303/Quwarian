@@ -1,0 +1,46 @@
+[Unit]
+Description=Quwarian Celery Worker ({{ celery_node_hostname }})
+After=network.target
+
+[Service]
+Type=forking
+User={{ ansible_user }}
+Group={{ ansible_user }}
+WorkingDirectory={{ project_dir }}
+EnvironmentFile=/etc/default/celery-worker
+
+# Resource guards. A runaway scan task (observed: a Python task reaching ~14 GB
+# RSS) is confined to the worker's own cgroup and OOM-killed there — the worker
+# then auto-restarts (Restart=always) — instead of triggering a global,
+# node-wide OOM that kills unrelated processes and orphans their nmap /
+# ssh-keyscan children. KillMode=control-group ensures ExecStop reaps the whole
+# process tree (no leaked children).
+MemoryMax={{ celery_memory_max | default('85%') }}
+OOMPolicy=continue
+KillMode=control-group
+TimeoutStopSec=60
+
+ExecStart={{ venv_celery }} multi start {{ celery_node_hostname }} \
+    -A celery_app \
+    --loglevel={{ celery_loglevel }} \
+    --concurrency={{ celery_concurrency }} \
+    -Q {{ celery_queues }} \
+    --pidfile={{ project_dir }}/celery-%%n.pid \
+    --logfile={{ project_dir }}/logs/celery-%%n.log
+
+ExecStop={{ venv_celery }} multi stopwait {{ celery_node_hostname }} \
+    --pidfile={{ project_dir }}/celery-%%n.pid
+
+ExecReload={{ venv_celery }} multi restart {{ celery_node_hostname }} \
+    -A celery_app \
+    --loglevel={{ celery_loglevel }} \
+    --concurrency={{ celery_concurrency }} \
+    -Q {{ celery_queues }} \
+    --pidfile={{ project_dir }}/celery-%%n.pid \
+    --logfile={{ project_dir }}/logs/celery-%%n.log
+
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

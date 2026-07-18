@@ -1,0 +1,40 @@
+---
+# Quwarian Infrastructure Inventory
+#
+# Edit this file to match your deployment.
+# - "ansible_host" = the SSH-reachable IP (floating IP or public IP)
+# - "internal_ip"  = the private/internal IP used between VMs
+#
+# Workers only need to reach the master's internal_ip for:
+#   PostgreSQL :5432, RabbitMQ :5672, Redis :6379
+
+all:
+  vars:
+    ansible_ssh_private_key_file: /home/aless/Desktop/all_licenta/keys/bucuresti-key.pem
+    ansible_user: ubuntu
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
+    ansible_python_interpreter: /usr/bin/python3
+
+  children:
+    master:
+      hosts:
+        buc-pc-scan:
+          ansible_host: 10.102.11.34
+          internal_ip: 10.0.10.242
+
+    workers:
+      hosts:
+        buc-pc-mgmt:
+          ansible_host: 10.102.12.48
+          internal_ip: 10.0.10.178
+          celery_hostname: worker1
+          # This node has only 1 vCPU / ~2 GB RAM and no swap. The default
+          # concurrency oversubscribed the single core and caused repeated OOM
+          # kills (24 observed), which orphaned nmap / ssh-keyscan children.
+          # Pin it to a single worker process.
+          celery_concurrency: 1
+
+        buc-pc-worker:
+          ansible_host: 10.102.11.240
+          internal_ip: 10.0.10.160
+          celery_hostname: worker2
